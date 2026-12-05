@@ -1,0 +1,12 @@
+# Environment overrides
+.env
+
+# Python bytecode & local virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Live runtime outputs (Engine & State) — frozen sample receipts live in examples/
+engine/
+state/

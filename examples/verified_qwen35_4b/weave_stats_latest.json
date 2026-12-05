@@ -1,0 +1,18 @@
+{
+  "phase": "LIVE (Math Edition)",
+  "updated_utc": "2026-12-05T19:33:24.169168+00:00",
+  "mode": "review_q",
+  "bulb_model": "operator:Matt",
+  "lut_socket": "a5_60.lut",
+  "lut_sha256": "6207b6d27fa0b1af773f7f7447efc949786a7ead16d1c3c35db41942e1e9e492",
+  "lut_bytes": 75936,
+  "state_click": 12,
+  "group_label": 10,
+  "kv_bytes_growth": 0,
+  "lut_ns_median": 500.0,
+  "total_committed": 3,
+  "ig_halts": 0,
+  "escalation_queue_depth": 0,
+  "blackbox_seq": 21,
+  "blackbox_head_hash": "c897637873e129469957a95e4d8f2dae3e7634a0fc3cc2be41b53205ecbe4d90"
+}

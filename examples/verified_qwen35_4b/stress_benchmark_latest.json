@@ -1,0 +1,38 @@
+[
+  {
+    "lut_filename": "a5_60.lut",
+    "lut_sha256": "6207b6d27fa0b1af773f7f7447efc949786a7ead16d1c3c35db41942e1e9e492",
+    "lut_bytes": 75936,
+    "active_clicks": 60,
+    "l2_capacity_clicks": 6328,
+    "numba_llvm_active": true,
+    "verify_ops": 64000,
+    "exact_accuracy": 1.0,
+    "valid_run_halts": 0,
+    "kv_cache_growth_bytes": 0,
+    "bench_clicks": 2000000,
+    "ns_per_click": 2.671,
+    "mclicks_per_s": 374.45,
+    "checksum_acc": 58899191,
+    "poison_slot_tested": 60,
+    "poison_halt_ok": true
+  },
+  {
+    "lut_filename": "s3_6.lut",
+    "lut_sha256": "fd594687401d5b9cdbd90d02e75d309e6b4d7d8a435511a8f87e2e91c7867160",
+    "lut_bytes": 75936,
+    "active_clicks": 6,
+    "l2_capacity_clicks": 6328,
+    "numba_llvm_active": true,
+    "verify_ops": 64000,
+    "exact_accuracy": 1.0,
+    "valid_run_halts": 0,
+    "kv_cache_growth_bytes": 0,
+    "bench_clicks": 2000000,
+    "ns_per_click": 2.423,
+    "mclicks_per_s": 412.77,
+    "checksum_acc": 5002722,
+    "poison_slot_tested": 6,
+    "poison_halt_ok": true
+  }
+]
