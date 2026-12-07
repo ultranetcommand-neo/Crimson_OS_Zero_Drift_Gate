@@ -63,3 +63,16 @@ Reviewers without a local GPU or Ollama can inspect the exact live `qwen3.5:4b` 
 ## Scope Boundaries
 - Flat L2 lookup tables apply to finite, closed state topologies (e.g., finite groups $S_3, A_5$, safety interlocks, finite protocol state machines) fitting within `6,328` clicks.
 - Stochastic parse accuracy remains bounded by the single-turn front-end parser; ambiguous, stale, out-of-alphabet, or adversarial inputs halt fail-closed into `Q` rather than silently mutating state.
+
+## 4-Gate Pre-Release Interlock, Lean 4 Formal Proofs & Companion Benchmark
+
+- **Foundational Paper (Zenodo DOI):** [Continuous Geometric Discovery, Discrete L2 Execution: Zero-Prior Block-SO(3) Compilation to Cache-Resident State Tables for 1,000× Non-Abelian Extrapolation](https://doi.org/10.5281/zenodo.24850413) *(Matthew Scott Gibson, Dec 5, 2026)*
+- **Adversarial 1,536-Pair & Oracle-Free v2.1 Benchmark (Hugging Face):** [UltranetCommand/crimson-os-zero-drift-l2-gate](https://huggingface.co/datasets/UltranetCommand/crimson-os-zero-drift-l2-gate)
+
+```bash
+# Run the 4-Gate Pre-Release Interlock (LUT Isomorphism + 10k Fuzz + Lean 4 `lake build` 0-sorry + Clean-Room SHA-256 Replay)
+python release_gate.py
+
+# Install the local Git pre-push hook so failed gates automatically block `git push`
+python scripts/install_hooks.py
+```

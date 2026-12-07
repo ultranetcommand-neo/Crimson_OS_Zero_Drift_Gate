@@ -6,6 +6,11 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
+
+# Lean 4 build cache & local pre-flight runtime receipt
+formal/.lake/
+PREFLIGHT_RECEIPT.json
 
 # Live runtime outputs (Engine & State) — frozen sample receipts live in examples/
 engine/
