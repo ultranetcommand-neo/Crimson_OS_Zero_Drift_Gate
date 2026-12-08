@@ -2,13 +2,19 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py`).
+Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.2 Cold-Pull Read-Only Verified).
 
 Cross-platform pure-Python pre-flight checklist wired into `.git/hooks/pre-push`:
-  - Gate 1: Exhaustive Binary LUT Group Isomorphism + SymPy + 10,000-Step Property Fuzzing (`pytest`)
+  - Default invocation (`python release_gate.py`): STRICTLY READ-ONLY on all tracked files!
+    Never rewrites `oracle_free_v2_manifest.json` or `SHA256SUMS.txt` before verifying hashes.
+  - Maintainer mode (`python release_gate.py --refresh-hashes`): Refreshes `oracle_free_v2_manifest.json`
+    and top-level `SHA256SUMS.txt` prior to running clean-room verification.
+
+Gates:
+  - Gate 1: Binary LUT Group Isomorphism + 24 v2.2 Red-Team Regressions + 10,000-Step Fuzzing (`pytest`)
   - Gate 2: Formal Lean 4 Trusted-Kernel Proof (`lake build` + comment-stripped 0-`sorry` & 0-`native_decide` scan)
-  - Gate 3: Clean-Room Schema, SHA-256 & `TemporaryDirectory()` Replay of `verify_repo.py`
-  - Gate 4: Structured `PREFLIGHT_RECEIPT.json` for `Q - COO` Hostile Pre-Flight Review
+  - Gate 3: Clean-Room Schema, SHA-256 & `TemporaryDirectory()` Replay of `verify_repo.py` & `zero_drift_oracle_free_v2.py`
+  - Gate 4: Programmatic Verification of Gates 1-3 + Post-Gate `SHA256SUMS.txt` Re-Verification -> `GO_FOR_RELEASE`
 """
 import argparse
 import hashlib
@@ -101,12 +107,34 @@ def refresh_repo_sha256sums(root: Path) -> int:
     return len(lines)
 
 
+def verify_sha256sums_readonly(root: Path) -> int:
+    from scripts.audit_release_bundle import parse_sha256sums, sha256_file
+
+    sums_path = root / "SHA256SUMS.txt"
+    if not sums_path.exists():
+        raise FileNotFoundError(f"Missing required SHA256SUMS.txt in {root}")
+    entries = parse_sha256sums(sums_path)
+    for expected_sha, rel_path in entries:
+        fpath = root / rel_path
+        if not fpath.exists():
+            raise FileNotFoundError(f"Tracked file missing on disk: {rel_path}")
+        actual_sha = sha256_file(fpath)
+        if actual_sha != expected_sha:
+            raise AssertionError(
+                f"SHA-256 mismatch on {rel_path}: expected {expected_sha}, got {actual_sha}"
+            )
+    return len(entries)
+
+
 def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
-    print("[1/4] Gate 1: Exhaustive LUT Isomorphism, SymPy & 10,000-Step Property Fuzzing...")
+    print("[1/4] Gate 1: Binary LUT Isomorphism, 24 v2.2 Red-Team Tests & 10,000-Step Fuzzing...", flush=True)
     t0 = time.perf_counter()
+    env = dict(os.environ)
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-p", "no:hypothesispytest", "tests", "-q"],
+        [sys.executable, "-m", "pytest", "tests", "-q"],
         cwd=str(root),
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -118,7 +146,7 @@ def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
     from tests.test_z3_and_socket_properties import run_z3_algebraic_audit
 
     lut_audit = run_z3_algebraic_audit()
-    print(f"      PASS ({elapsed_ms:.0f} ms) — 75,936 B binary LUTs & 10,000 fuzz steps verified.")
+    print(f"      PASS ({elapsed_ms:.0f} ms) — 75,936 B binary LUTs, 27 tests & 10,000 fuzz steps verified.")
     return {
         "status": "PASS",
         "elapsed_ms": round(elapsed_ms, 1),
@@ -164,7 +192,7 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
         raise AssertionError(f"Gate 2 FAILED — Lean 4 compiler warnings:\n{combined_out}")
 
     checked = [lf.relative_to(root).as_posix() for lf in lean_files]
-    print(f"      PASS ({elapsed_ms:.0f} ms) — {len(checked)} Lean 4 modules built (0 warnings, 0 sorry).")
+    print(f"      PASS ({elapsed_ms:.0f} ms) — {len(checked)} Lean 4 modules built (0 warnings, 0 sorry, 0 native_decide).")
     return {
         "status": "PASS",
         "elapsed_ms": round(elapsed_ms, 1),
@@ -175,11 +203,32 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
     }
 
 
-def run_gate_3_cleanroom(root: Path, refresh_hashes: bool = False) -> Dict[str, Any]:
+def run_gate_3_cleanroom(
+    root: Path, refresh_hashes: bool = False, refresh_manifest: bool = False
+) -> Dict[str, Any]:
     print("[3/4] Gate 3: Clean-Room Schema, SHA-256 & TemporaryDirectory Replay Audit...")
     t0 = time.perf_counter()
     if refresh_hashes:
+        if refresh_manifest or not (root / "oracle_free_v2_manifest.json").exists():
+            if (root / "zero_drift_oracle_free_v2.py").exists():
+                subprocess.run(
+                    [sys.executable, str(root / "zero_drift_oracle_free_v2.py"), "--write-manifest"],
+                    cwd=str(root),
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
         refresh_repo_sha256sums(root)
+    else:
+        # Cold-pull read-only check: run v2.2 benchmark without --write-manifest
+        if (root / "zero_drift_oracle_free_v2.py").exists():
+            subprocess.run(
+                [sys.executable, str(root / "zero_drift_oracle_free_v2.py")],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
 
     from scripts.audit_release_bundle import audit_bundle
 
@@ -199,23 +248,38 @@ def build_gate_4_receipt(
     g2: Dict[str, Any],
     g3: Dict[str, Any],
 ) -> Dict[str, Any]:
-    print("[4/4] Gate 4: Emitting PREFLIGHT_RECEIPT.json for Q-COO Pre-Flight Red-Team Review...")
+    print("[4/4] Gate 4: Programmatically Verifying Gates 1-3 & Post-Run SHA256SUMS.txt Integrity...")
+    if g1.get("status") != "PASS":
+        raise AssertionError(f"Gate 4 interlock blocked: Gate 1 status={g1.get('status')!r}")
+    if g2.get("status") != "PASS":
+        raise AssertionError(f"Gate 4 interlock blocked: Gate 2 status={g2.get('status')!r}")
+    if g2.get("active_sorry_tokens") != 0 or g2.get("active_native_decide_tokens") != 0:
+        raise AssertionError("Gate 4 interlock blocked: Non-zero sorry/native_decide count in Gate 2")
+    if g3.get("status") != "PASS":
+        raise AssertionError(f"Gate 4 interlock blocked: Gate 3 status={g3.get('status')!r}")
+
+    reverified_count = verify_sha256sums_readonly(root)
+    if reverified_count != g3.get("files_verified"):
+        raise AssertionError("Gate 4 interlock blocked: Post-gate SHA256SUMS count mismatch")
+
+    oracle_v2_data: Dict[str, Any] = {}
+    if (root / "oracle_free_v2_manifest.json").exists():
+        oracle_v2_data = json.loads((root / "oracle_free_v2_manifest.json").read_text(encoding="utf-8"))
+
     receipt = {
         "preflight_timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repository": "ultranetcommand-neo/Crimson_OS_Zero_Drift_Gate",
+        "release_version": "2.2.0",
         "overall_interlock_verdict": "GO_FOR_RELEASE",
+        "post_gate_sha256_files_reverified": reverified_count,
         "gate_1_symbolic_and_fuzz": g1,
         "gate_2_lean4_formal_kernel": g2,
         "gate_3_cleanroom_and_provenance": g3,
-        "q_coo_hostile_review_prompts": [
-            "1. Where does a trivial baseline (==, SHA-256, regex, json.loads) beat or tie this benchmark?",
-            "2. Are any size, speed, or accuracy ratios comparing unlike categories (verifier vs. generator)?",
-            "3. What is the strongest single-sentence critique a hostile systems engineer or cryptographer will post in the first 10 minutes?",
-        ],
+        "oracle_free_v2_2_benchmark": oracle_v2_data,
     }
     out_path = root / "PREFLIGHT_RECEIPT.json"
-    out_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    print(f"      READY — Wrote {out_path.name}")
+    out_path.write_bytes((json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
+    print(f"      GO_FOR_RELEASE — {reverified_count} tracked files verified untouched; wrote {out_path.name}")
     return receipt
 
 
@@ -224,15 +288,25 @@ def main() -> None:
     parser.add_argument(
         "--refresh-hashes",
         action="store_true",
-        help="Recompute top-level SHA256SUMS.txt across tracked repository files before clean-room audit.",
+        help="Maintainer release-prep: refresh top-level SHA256SUMS.txt.",
+    )
+    parser.add_argument(
+        "--refresh-manifest",
+        action="store_true",
+        help="Also regenerate oracle_free_v2_manifest.json when used with --refresh-hashes.",
     )
     args = parser.parse_args()
 
+    if not args.refresh_hashes:
+        verify_sha256sums_readonly(ROOT)
+
     g1 = run_gate_1_pytest(ROOT)
     g2 = run_gate_2_lean4(ROOT)
-    g3 = run_gate_3_cleanroom(ROOT, refresh_hashes=args.refresh_hashes)
+    g3 = run_gate_3_cleanroom(
+        ROOT, refresh_hashes=args.refresh_hashes, refresh_manifest=args.refresh_manifest
+    )
     build_gate_4_receipt(ROOT, g1, g2, g3)
-    print("\nALL 4 PRE-RELEASE INTERLOCK GATES PASSED.")
+    print("\nALL 4 PRE-RELEASE INTERLOCK GATES PASSED (VERDICT: GO_FOR_RELEASE).")
 
 
 if __name__ == "__main__":

@@ -3,16 +3,16 @@
 # Licensed under the Apache License, Version 2.0
 """
 Installs the cross-platform Git `pre-push` interlock hook into `.git/hooks/pre-push`.
-Blocks `git push` automatically if any of the 4 Pre-Release Interlock Gates fail.
+Executes `release_gate.py` in strict read-only cold-pull verification mode and blocks
+`git push` automatically if any of the 4 Pre-Release Interlock Gates fail.
 """
-import os
 import stat
 from pathlib import Path
 
 PRE_PUSH_HOOK = """#!/bin/sh
 set -e
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-echo "[Crimson OS Interlock] Running 4-Gate Pre-Release Interlock before git push..."
+echo "[Crimson OS Interlock] Running 4-Gate Pre-Release Interlock (read-only verification) before git push..."
 if command -v python >/dev/null 2>&1; then
   python "$REPO_ROOT/release_gate.py"
 elif command -v python3 >/dev/null 2>&1; then
