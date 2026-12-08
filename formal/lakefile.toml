@@ -1,6 +1,14 @@
 name = "crimson_zero_drift"
-version = "1.1.0"
-defaultTargets = ["CrimsonZeroDrift"]
+version = "2.3.0"
+defaultTargets = ["CrimsonZeroDrift", "ExportV2_3Policy"]
 
 [[lean_lib]]
 name = "CrimsonZeroDrift"
+
+[[lean_lib]]
+name = "ExportV2_3Policy"
+
+[[lean_exe]]
+name = "export_v2_3_policy"
+root = "ExportV2_3Policy"
+supportInterpreter = true

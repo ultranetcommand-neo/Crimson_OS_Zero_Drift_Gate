@@ -1,3 +1,6 @@
 * text=auto eol=lf
-*.lut binary
-*.npy binary
+*.lut -text -filter -diff -merge
+*.npy -text -filter -diff -merge
+*.svg text eol=lf -filter -diff -merge
+*.csv text eol=lf -filter -diff -merge
+*.json text eol=lf -filter -diff -merge

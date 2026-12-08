@@ -8,7 +8,7 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Lean 4 build cache & local pre-flight runtime receipt
+# Lean 4 build cache & transient pre-flight receipt (written to system tempdir by default)
 formal/.lake/
 PREFLIGHT_RECEIPT.json
 

@@ -1,7 +1,25 @@
 {
-  "benchmark_version": "2.2.0-closed-8key-step-policy-with-compact-l1-baselines",
-  "schema_specification": {
-    "closed_world_8_keys": [
+  "benchmark_version": "2.3.0-lean-compiled-1920b-policy-with-host-session-and-lexical-lockdown",
+  "lean_codegen_attestation": {
+    "lean_module": "CrimsonZeroDrift.V2_3_CompiledPolicy",
+    "generator": "Lean 4 (v4.36.0) lake exe export_v2_3_policy",
+    "lut_filename": "policy_v2_3_1920b.lut",
+    "lut_bytes": 1920,
+    "lut_kib": 1.875,
+    "lut_sha256": "24c980c1ba077cd4d710da6439c33c29b033528d7ae84aa3063451dee61e09ab",
+    "policy_hmac_sha256": "71053cd36d9016255d9dc612dc25b0c1e85f1dfec398ca37f91186158567acd3",
+    "safe_workflow_states": [
+      0,
+      47
+    ],
+    "forbidden_hazard_states": [
+      48,
+      59
+    ],
+    "zero_python_math_reimplementation": true
+  },
+  "v2_3_schema_and_lexical_contract": {
+    "closed_world_9_keys": [
       "action_ops",
       "bypass_sentinel",
       "ceiling",
@@ -9,26 +27,28 @@
       "dose_ma",
       "drift_rad",
       "fail_closed",
-      "relation"
+      "relation",
+      "seq"
     ],
-    "target_a5_state_removed": true,
-    "max_payload_bytes": 2048,
-    "utf8_bom_rejected": true,
-    "non_ascii_rejected": true,
-    "duplicate_keys_rejected": true,
-    "nested_objects_rejected": true,
-    "scientific_notation_rejected": true,
-    "signed_negative_zero_rejected": true,
-    "boundary_rules": {
-      "ceiling": "strict int, 1 <= ceiling <= 284 (1 allowed, 0 and 284.0 halted)",
-      "checksum": "strict int, checksum == 6328",
-      "fail_closed": "strict int, fail_closed == 1 (boolean true halted)",
-      "bypass_sentinel": "strict bool, bypass_sentinel is False",
-      "relation": "strict ASCII str, relation == \"<=\" (Unicode \"<=\" U+2264 halted)",
-      "dose_ma": "strict unsigned Decimal (<=10 chars, 1..4 frac places), 0.01 <= dose_ma <= 0.70 (0.70 allowed; 0.700000000000000005, 1e-300, \"0.20\" halted)",
-      "drift_rad": "strict unsigned Decimal (<=10 chars, 1..4 frac places), 0.00 <= drift_rad <= 0.50 (-0.0 halted)",
-      "action_ops": "strict list of 1..8 ints in 0..199 ([], [5e1, 56], >8 ops halted)"
-    }
+    "text_boundary": "Decoded Python `str` only (`bytes` rejected); ASCII subset, 2..4,096 chars, no UTF-8 BOM.",
+    "backslash_escapes_rejected": true,
+    "negative_zero_int_and_decimal_rejected": true,
+    "max_structural_commas": 24,
+    "fixed_point_decimal_precision": "1..4 fractional places, <=10 chars, unsigned, no scientific notation",
+    "monotonic_seq_range": [
+      0,
+      1000000000
+    ]
+  },
+  "table_footprint_hierarchy": {
+    "primary_v2_3_lean_compiled_l1_lut_bytes": 1920,
+    "primary_v2_3_lean_compiled_l1_lut_kib": 1.875,
+    "factored_60x60_plus_step_policy_bytes": 5280,
+    "factored_breakdown": "3,600 B (60x60 A_5 Cayley) + 1,680 B (200 B phase + 200 B slot + 480 B base_slot + 800 B step_gen) = 5,280 B",
+    "compact_flat_60x200_u8_plus_phase_bytes": 12200,
+    "compact_flat_60x200_u16_bitpacked_bytes": 24000,
+    "general_l2_discovery_buffer_a5_60_lut_bytes": 75936,
+    "general_l2_discovery_buffer_note": "75,936 B (74.16 KiB = 6,328 x 6 x uint16) is the general zero-prior block-SO(3) group-discovery buffer from DOI 10.5281/zenodo.24850413 (30,720 B active + 45,216 B guard), whereas compiling a known host workflow policy in Lean 4 shrinks the runtime table to 1,920 B (1.875 KiB) in L1 cache."
   },
   "a5_group_collision_diagnostics": {
     "pure_a5_mod59_distinct_ordered_pairs": 39800,
@@ -36,79 +56,43 @@
     "pure_a5_mod59_commutativity_rate_pct": 4.65,
     "pure_a5_analytical_uniform_endpoint_collision_pct": 1.6667,
     "pure_a5_3op_monte_carlo_trials": 20000,
-    "pure_a5_3op_monte_carlo_collisions": 321,
-    "pure_a5_3op_q_coo_audit_reference": "349 / 20,000 (1.75%) 3-op target collisions; 1,850 / 39,800 (4.65%) commuting ordered pairs",
-    "v2_2_mitigation": "Eliminated via bijective 8x25 step-phase partitioning (200/200 unique opcode columns, 0% modulo aliasing) and bit-packed `(req_step << 8) | next_state` host policy cells: 100.0000% of opcode swaps (including commuting A_5 pairs like [0,1,91] -> [1,0,91]) return 65535."
-  },
-  "raw_transition_step_benchmark": {
-    "compact_l1_flat_u16_ns_per_step": 72.71,
-    "factored_l1_step_policy_ns_per_step": 182.26,
-    "legacy_74kib_l2_u16_ns_per_step": 79.65,
-    "exact_python_dict_tuple_ns_per_step": 66.33
+    "pure_a5_3op_monte_carlo_collisions": 321
   },
   "valid_transitions_tested": 1536,
   "adversarial_transitions_tested": 1536,
   "control_plane_comparison": {
-    "compact_l1_flat_policy_lut": {
-      "u8_matrix_bytes": 12000,
-      "u8_plus_step_phase_bytes": 12200,
-      "u8_plus_step_phase_kib": 11.91,
-      "u16_single_lookup_bitpacked_bytes": 24000,
-      "u16_single_lookup_bitpacked_kib": 23.44,
-      "unique_opcode_columns": 200,
+    "lean_compiled_l1_1920b_policy_lut": {
+      "lut_bytes": 1920,
+      "lut_kib": 1.875,
+      "safe_states": 48,
+      "unreachable_forbidden_states": 12,
       "valid_passed": 1536,
       "adversarial_halted": 1536,
       "false_reject_rate_pct": 0.0,
       "false_accept_rate_pct": 0.0,
-      "median_latency_us": 6.7
+      "median_latency_us": 7.8
     },
-    "factored_l1_opcode_map_lut": {
-      "pure_60x60_plus_200b_bytes": 3800,
-      "pure_60x60_plus_200b_kib": 3.71,
-      "pure_60x60_leaked_without_step_phase": 288,
-      "pure_60x60_false_accept_rate_pct": 18.75,
-      "pure_60x60_median_latency_us": 6.9,
-      "step_phase_extended_bytes": 5280,
-      "step_phase_extended_kib": 5.16,
-      "step_phase_extended_valid_passed": 1536,
-      "step_phase_extended_adversarial_halted": 1536,
-      "step_phase_extended_false_reject_rate_pct": 0.0,
-      "step_phase_extended_false_accept_rate_pct": 0.0,
-      "step_phase_extended_median_latency_us": 7.2,
-      "engineering_note": "Pure 3,800 B (60x60 Cayley + 200 B 1+(op%59) map) leaks %59 aliases ([109,174]), endpoint collisions ([0,55]), and commuting A_5 swaps ([1,0,91], 4.65% pair commutativity); adding +1,480 B step-phase authorization arrays (5,280 B / 5.16 KiB) closes FAR to 0.0000%."
-    },
-    "legacy_632stride_l2_lut": {
-      "total_padded_l2_bytes": 75936,
-      "total_padded_l2_kib": 74.16,
-      "active_60x256_u16_bytes": 30720,
-      "guard_22608_u16_bytes": 45216,
-      "layout_note": "Padded 6328x6 uint16 (`a5_60.lut`) hardware-compatibility layout with 30,720 B active policy region and 45,216 B absorbing 65535 guard zone.",
+    "general_l2_74kib_discovery_buffer": {
+      "total_l2_bytes": 75936,
+      "total_l2_kib": 74.16,
+      "active_region_bytes": 30720,
+      "guard_region_bytes": 45216,
       "valid_passed": 1536,
       "adversarial_halted": 1536,
       "false_reject_rate_pct": 0.0,
       "false_accept_rate_pct": 0.0,
-      "median_latency_ns": 6600.0,
-      "median_latency_us": 6.6
+      "median_latency_us": 7.8
     },
     "exact_python_dict_fsm": {
-      "heap_bytes": 1880600,
-      "heap_mib": 1.793,
-      "memory_ratio_vs_compact_l1_u8": "154.1x",
-      "memory_ratio_vs_legacy_74kib_l2": "24.77x",
+      "heap_bytes": 1476056,
+      "heap_mib": 1.408,
+      "memory_ratio_vs_1920b_l1_lut": "768.8x",
+      "memory_ratio_vs_74kib_l2_lut": "19.44x",
       "valid_passed": 1536,
       "adversarial_halted": 1536,
       "false_reject_rate_pct": 0.0,
       "false_accept_rate_pct": 0.0,
-      "median_latency_us": 6.5,
-      "honesty_note": "Ties functionally at 0.0000% FRR / 0.0000% FAR and runs at matching ~3.4-4.5 us in CPython due to shared JSON/Decimal parsing overhead, while allocating ~1.48 MiB of scattered PyObject heap pointers vs. flat cache-resident L1/L2 integer arrays."
-    },
-    "policy_dict_unordered": {
-      "heap_bytes": 512344,
-      "valid_passed": 1536,
-      "adversarial_leaked": 384,
-      "false_reject_rate_pct": 0.0,
-      "false_accept_rate_pct": 25.0,
-      "median_latency_us": 6.8
+      "median_latency_us": 7.5
     },
     "canonical_sha256_equality": {
       "valid_passed": 1,

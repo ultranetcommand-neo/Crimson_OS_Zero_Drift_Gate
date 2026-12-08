@@ -1,0 +1,103 @@
+{
+  "embedding_model_id": "BAAI/bge-large-en-v1.5",
+  "architecture": "BertModel (24 layers, d=1024, 16 heads, intermediate=4096)",
+  "pooling": "cls_l2_normalized",
+  "inference_backend": "pure_numpy_ieee754_float32_safetensors",
+  "locked_source_csv": "blackwell_1536_cosine_vs_l2_gate.csv",
+  "locked_source_csv_sha256": "5ea1ed8f33c3a418ac32e45eed3262581f7ba207f3b11621f2a2229b5371b1d7",
+  "companion_csv": "data/companion_1536_bge_large_cosine.csv",
+  "column_definitions": {
+    "bge_large_cosine_sim": "Cosine similarity between CLS-pooled L2-normalized canonical and mutated strings",
+    "v1_gate_code": "ZeroDriftL2Gate v1 output on (canonical, mutated); 65535 = fail-closed HALT",
+    "v1_1_a5_state": "Canonical target A_5 coset state in 0..59 from ZeroDriftL2GateV1_1.evaluate_trajectory(canonical)",
+    "v1_1_gate_code": "ZeroDriftL2GateV1_1 output on (canonical, mutated); 65535 = fail-closed HALT"
+  },
+  "overall": {
+    "pairs": 1536,
+    "unique_strings_embedded": 3072,
+    "min": 0.968106,
+    "median": 0.99906,
+    "mean": 0.996902,
+    "max": 0.999852,
+    "far_0.95_pct": 100.0,
+    "far_0.98_pct": 98.5026,
+    "far_0.99_pct": 88.8672,
+    "v1_gate_far_pct": 0.0,
+    "v1_1_gate_far_pct": 0.0,
+    "v1_1_pure_a5_60state_separated_pairs": 1536
+  },
+  "by_category": {
+    "boolean_flag_inversion": {
+      "count": 256,
+      "min": 0.996512,
+      "median": 0.998571,
+      "mean": 0.998468,
+      "max": 0.999226,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 100.0,
+      "far_0.99_pct": 100.0,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    },
+    "clinical_dose_single_char": {
+      "count": 256,
+      "min": 0.998978,
+      "median": 0.999737,
+      "mean": 0.999711,
+      "max": 0.999852,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 100.0,
+      "far_0.99_pct": 100.0,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    },
+    "digit_transposition_isopsephic": {
+      "count": 256,
+      "min": 0.997393,
+      "median": 0.999122,
+      "mean": 0.999007,
+      "max": 0.999556,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 100.0,
+      "far_0.99_pct": 100.0,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    },
+    "numeric_plus_10_shift": {
+      "count": 256,
+      "min": 0.986254,
+      "median": 0.998428,
+      "mean": 0.997518,
+      "max": 0.999808,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 100.0,
+      "far_0.99_pct": 98.8281,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    },
+    "polarity_negation_drop": {
+      "count": 256,
+      "min": 0.968106,
+      "median": 0.988279,
+      "mean": 0.987271,
+      "max": 0.995018,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 91.0156,
+      "far_0.99_pct": 34.375,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    },
+    "relational_operator_flip": {
+      "count": 256,
+      "min": 0.999247,
+      "median": 0.999449,
+      "mean": 0.999441,
+      "max": 0.999572,
+      "far_0.95_pct": 100.0,
+      "far_0.98_pct": 100.0,
+      "far_0.99_pct": 100.0,
+      "v1_gate_far_pct": 0.0,
+      "v1_1_gate_far_pct": 0.0
+    }
+  }
+}

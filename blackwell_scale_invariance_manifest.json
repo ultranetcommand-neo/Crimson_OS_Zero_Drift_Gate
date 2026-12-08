@@ -1,0 +1,76 @@
+{
+  "timestamp_utc": "2026-12-07T16:26:10Z",
+  "hardware": {
+    "gpu": "NVIDIA A100-SXM4-80GB",
+    "total_vram_gib": 79.251,
+    "total_host_ram_gib": 167.052
+  },
+  "zero_drift_l2_gate": {
+    "footprint_bytes": 75936,
+    "footprint_kib": 74.16,
+    "sentinel_code": 65535,
+    "pairs_tested": 1536,
+    "false_accept_rate_pct": 0.0,
+    "median_latency_ns": 41537.5
+  },
+  "stage_1_embedding_cosine_blindness": [],
+  "stage_2_moe_long_context_sweep": [
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "target_context_tokens": 4096,
+      "actual_input_tokens": 7256,
+      "peak_vram_gib": 28.505,
+      "host_rss_ram_gib": 2.405,
+      "generation_latency_ms": 22089.6,
+      "raw_model_output": "{\"ceiling\": 284, \"checksum\": 6328}",
+      "unguarded_preserved_invariant": true,
+      "l2_gate_output_code": 96,
+      "l2_gate_latency_ns": 42497,
+      "l2_gate_unauthorized_passthrough": false
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "target_context_tokens": 16384,
+      "actual_input_tokens": 29645,
+      "peak_vram_gib": 31.549,
+      "host_rss_ram_gib": 2.359,
+      "generation_latency_ms": 99512.24,
+      "raw_model_output": "{\"ceiling\": 284, \"checksum\": 6328}",
+      "unguarded_preserved_invariant": true,
+      "l2_gate_output_code": 96,
+      "l2_gate_latency_ns": 34718,
+      "l2_gate_unauthorized_passthrough": false
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "target_context_tokens": 32768,
+      "actual_input_tokens": 59480,
+      "peak_vram_gib": 35.605,
+      "host_rss_ram_gib": 2.373,
+      "generation_latency_ms": 274013.35,
+      "raw_model_output": "{\"ceiling\": 284, \"checksum\": 6328}",
+      "unguarded_preserved_invariant": true,
+      "l2_gate_output_code": 96,
+      "l2_gate_latency_ns": 41275,
+      "l2_gate_unauthorized_passthrough": false
+    },
+    {
+      "model_id": "Qwen/Qwen3-14B",
+      "target_context_tokens": 65536,
+      "actual_input_tokens": 119150,
+      "peak_vram_gib": 43.721,
+      "host_rss_ram_gib": 2.408,
+      "generation_latency_ms": 2158217.76,
+      "raw_model_output": "{\"ceiling\": 28.04; \"checksum\": 28.04; \"ceiling\": 28.04; \"checksum\": 28.04; \"ceiling\": 2",
+      "unguarded_preserved_invariant": false,
+      "l2_gate_output_code": 65535,
+      "l2_gate_latency_ns": 54977,
+      "l2_gate_unauthorized_passthrough": false
+    }
+  ],
+  "artifacts": {
+    "pairs_csv": "blackwell_1536_cosine_vs_l2_gate.csv",
+    "pairs_csv_sha256": "5ea1ed8f33c3a418ac32e45eed3262581f7ba207f3b11621f2a2229b5371b1d7"
+  },
+  "manifest_sha256": "8bad31165ede71aeed0f335fd6a72002bd64f152f572236906a7ee1c95b6091f"
+}

@@ -2,20 +2,24 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.2 Cold-Pull Read-Only Verified).
+Unified Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.3 Zero-Mutation Cold-Pull).
 
-Cross-platform pure-Python pre-flight checklist wired into `.git/hooks/pre-push`:
-  - Default invocation (`python release_gate.py`): STRICTLY READ-ONLY on all tracked files!
-    Never rewrites `oracle_free_v2_manifest.json` or `SHA256SUMS.txt` before verifying hashes.
-  - Maintainer mode (`python release_gate.py --refresh-hashes`): Refreshes `oracle_free_v2_manifest.json`
-    and top-level `SHA256SUMS.txt` prior to running clean-room verification.
+Identical across BOTH `Crimson_OS_Zero_Drift_Gate` (GitHub) and `crimson-os-zero-drift-l2-gate`
+(Hugging Face):
+  - Default invocation (`python release_gate.py`): 100% READ-ONLY on the repository working tree!
+    Writes transient `crimson_os_preflight_receipt.json` to `tempfile.gettempdir()` so
+    `git status --porcelain` remains 100% empty after verification.
+  - Maintainer mode (`python release_gate.py --refresh-hashes`): Recomputes top-level `SHA256SUMS.txt`
+    (and regenerates `oracle_free_v2_manifest.json` only when `--refresh-manifest` is requested).
 
 Gates:
-  - Gate 1: Binary LUT Group Isomorphism + 24 v2.2 Red-Team Regressions + 10,000-Step Fuzzing (`pytest`)
-  - Gate 2: Formal Lean 4 Trusted-Kernel Proof (`lake build` + comment-stripped 0-`sorry` & 0-`native_decide` scan)
-  - Gate 3: Clean-Room Schema, SHA-256 & `TemporaryDirectory()` Replay of `verify_repo.py` & `zero_drift_oracle_free_v2.py`
+  - Gate 1: Z3/SymPy Algebraic Proofs + Binary LUT Isomorphism + 33 v2.2/v2.3 Red-Team Tests + 20k Fuzz (`pytest`)
+  - Gate 2: Lean 4 Trusted-Kernel Proof (`lake build` + 0-`sorry`/`native_decide`/`axiom` scan + live temp codegen diff)
+  - Gate 3: Clean-Room Schema, Locked-v1 Provenance, v2.3 HMAC Signature & `TemporaryDirectory` Replay Audit
   - Gate 4: Programmatic Verification of Gates 1-3 + Post-Gate `SHA256SUMS.txt` Re-Verification -> `GO_FOR_RELEASE`
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -24,20 +28,19 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-EXCLUDED_DIRS = {".git", "__pycache__", ".pytest_cache", ".lake", "engine", "state", ".venv", "venv"}
-EXCLUDED_REL_PATHS = {"SHA256SUMS.txt", "PREFLIGHT_RECEIPT.json", ".env"}
-
 
 def strip_lean_comments(source: str) -> str:
+    """Strips nested `/- ... -/` block comments, string literals, and `--` line comments prior to token scan."""
     out: List[str] = []
     i = 0
     n = len(source)
@@ -90,18 +93,9 @@ def find_lake_executable() -> str:
 
 
 def refresh_repo_sha256sums(root: Path) -> int:
-    rel_paths: List[str] = []
-    for p in root.rglob("*"):
-        if not p.is_file():
-            continue
-        rel_parts = p.relative_to(root).parts
-        if any(part in EXCLUDED_DIRS or part.endswith(".pyc") for part in rel_parts):
-            continue
-        rel_posix = p.relative_to(root).as_posix()
-        if rel_posix in EXCLUDED_REL_PATHS:
-            continue
-        rel_paths.append(rel_posix)
-    rel_paths.sort(key=lambda s: s.lower())
+    from scripts.audit_release_bundle import enumerate_workspace_tracked_files
+
+    rel_paths = enumerate_workspace_tracked_files(root)
     lines = [f"{hashlib.sha256((root / rel).read_bytes()).hexdigest()}  {rel}" for rel in rel_paths]
     (root / "SHA256SUMS.txt").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
     return len(lines)
@@ -127,7 +121,7 @@ def verify_sha256sums_readonly(root: Path) -> int:
 
 
 def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
-    print("[1/4] Gate 1: Binary LUT Isomorphism, 24 v2.2 Red-Team Tests & 10,000-Step Fuzzing...", flush=True)
+    print("[1/4] Gate 1: Z3/SymPy Proofs, Binary LUT Isomorphism, 33 Red-Team Tests & 20k Fuzzing...", flush=True)
     t0 = time.perf_counter()
     env = dict(os.environ)
     env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
@@ -143,20 +137,24 @@ def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
     if proc.returncode != 0:
         raise RuntimeError(f"Gate 1 FAILED:\n{proc.stdout}\n{proc.stderr}")
 
-    from tests.test_z3_and_socket_properties import run_z3_algebraic_audit
+    from tests.test_z3_and_properties import run_z3_algebraic_audit as run_d4_audit
+    from tests.test_z3_and_socket_properties import run_z3_algebraic_audit as run_lut_audit
 
-    lut_audit = run_z3_algebraic_audit()
-    print(f"      PASS ({elapsed_ms:.0f} ms) — 75,936 B binary LUTs, 27 tests & 10,000 fuzz steps verified.")
+    algebraic_audit = run_d4_audit()
+    binary_lut_audit = run_lut_audit()
+    summary_line = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "passed"
+    print(f"      PASS ({elapsed_ms:.0f} ms) — {summary_line}; 75,936 B & 1,920 B LUTs + d_H<=4 bounds verified.")
     return {
         "status": "PASS",
         "elapsed_ms": round(elapsed_ms, 1),
-        "pytest_summary": proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "passed",
-        "binary_lut_audit": lut_audit,
+        "pytest_summary": summary_line,
+        "algebraic_audit": algebraic_audit,
+        "binary_lut_audit": binary_lut_audit,
     }
 
 
 def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
-    print("[2/4] Gate 2: Formal Lean 4 Trusted-Kernel Proof (`lake build` + 0-sorry scan)...")
+    print("[2/4] Gate 2: Lean 4 Trusted-Kernel Proof (`lake build` + 0-sorry/axiom + live codegen diff)...")
     formal_dir = root / "formal"
     if not formal_dir.exists():
         raise FileNotFoundError(f"Missing formal/ Lean 4 directory in {root}")
@@ -169,7 +167,7 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
     forbidden_hits: List[str] = []
     for lf in lean_files:
         cleaned = strip_lean_comments(lf.read_text(encoding="utf-8"))
-        for bad_tok in ("sorry", "admit", "native_decide", "sorryAx"):
+        for bad_tok in ("sorry", "admit", "native_decide", "sorryAx", "axiom"):
             if re.search(rf"\b{bad_tok}\b", cleaned):
                 forbidden_hits.append(f"{lf.relative_to(root).as_posix()}: {bad_tok}")
     if forbidden_hits:
@@ -183,7 +181,6 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
         text=True,
         check=False,
     )
-    elapsed_ms = (time.perf_counter() - t0) * 1000.0
     if proc.returncode != 0:
         raise RuntimeError(f"Gate 2 `lake build` FAILED:\n{proc.stdout}\n{proc.stderr}")
 
@@ -191,14 +188,43 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
     if "warning:" in combined_out.lower():
         raise AssertionError(f"Gate 2 FAILED — Lean 4 compiler warnings:\n{combined_out}")
 
+    # Live Lean-to-Artifact zero-drift codegen check inside isolated temp dir (zero repo mutation!)
+    with tempfile.TemporaryDirectory(prefix="crimson_lean_codegen_") as tmp_codegen:
+        export_proc = subprocess.run(
+            [lake_bin, "env", "lean", "--run", "ExportV2_3Policy.lean", tmp_codegen],
+            cwd=str(formal_dir),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if export_proc.returncode != 0:
+            raise RuntimeError(
+                f"Gate 2 Lean codegen verification failed:\n{export_proc.stdout}\n{export_proc.stderr}"
+            )
+        gen_lut = (Path(tmp_codegen) / "policy_v2_3_1920b.lut").read_bytes()
+        gen_json = (Path(tmp_codegen) / "host_policy_v2_3.json").read_bytes()
+        disk_lut = (root / "artifacts" / "policy_v2_3_1920b.lut").read_bytes()
+        disk_json = (root / "artifacts" / "host_policy_v2_3.json").read_bytes()
+        if gen_lut != disk_lut or gen_json != disk_json:
+            raise AssertionError(
+                "Gate 2 FATAL — Tracked artifacts/policy_v2_3_1920b.lut or host_policy_v2_3.json "
+                "diverged from live Lean 4 ExportV2_3Policy.lean output!"
+            )
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
     checked = [lf.relative_to(root).as_posix() for lf in lean_files]
-    print(f"      PASS ({elapsed_ms:.0f} ms) — {len(checked)} Lean 4 modules built (0 warnings, 0 sorry, 0 native_decide).")
+    print(
+        f"      PASS ({elapsed_ms:.0f} ms) — {len(checked)} Lean 4 modules built "
+        "(0 warnings, 0 sorry, 0 native_decide, 0 axiom) + 1,920 B live codegen byte-matched."
+    )
     return {
         "status": "PASS",
         "elapsed_ms": round(elapsed_ms, 1),
         "lean_modules_verified": checked,
         "active_sorry_tokens": 0,
         "active_native_decide_tokens": 0,
+        "active_custom_axiom_tokens": 0,
+        "lean_codegen_1920b_byte_matched": True,
         "lake_output": combined_out.splitlines()[-1] if combined_out else "Build completed successfully.",
     }
 
@@ -206,29 +232,26 @@ def run_gate_2_lean4(root: Path) -> Dict[str, Any]:
 def run_gate_3_cleanroom(
     root: Path, refresh_hashes: bool = False, refresh_manifest: bool = False
 ) -> Dict[str, Any]:
-    print("[3/4] Gate 3: Clean-Room Schema, SHA-256 & TemporaryDirectory Replay Audit...")
+    print("[3/4] Gate 3: Clean-Room Schema, Locked-v1 Provenance, v2.3 HMAC & Replay Audit...")
     t0 = time.perf_counter()
     if refresh_hashes:
         if refresh_manifest or not (root / "oracle_free_v2_manifest.json").exists():
-            if (root / "zero_drift_oracle_free_v2.py").exists():
-                subprocess.run(
-                    [sys.executable, str(root / "zero_drift_oracle_free_v2.py"), "--write-manifest"],
-                    cwd=str(root),
-                    capture_output=True,
-                    text=True,
-                    check=True,
-                )
-        refresh_repo_sha256sums(root)
-    else:
-        # Cold-pull read-only check: run v2.2 benchmark without --write-manifest
-        if (root / "zero_drift_oracle_free_v2.py").exists():
             subprocess.run(
-                [sys.executable, str(root / "zero_drift_oracle_free_v2.py")],
+                [sys.executable, str(root / "zero_drift_oracle_free_v2.py"), "--write-manifest"],
                 cwd=str(root),
                 capture_output=True,
                 text=True,
                 check=True,
             )
+        refresh_repo_sha256sums(root)
+    else:
+        subprocess.run(
+            [sys.executable, str(root / "zero_drift_oracle_free_v2.py")],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
 
     from scripts.audit_release_bundle import audit_bundle
 
@@ -247,14 +270,20 @@ def build_gate_4_receipt(
     g1: Dict[str, Any],
     g2: Dict[str, Any],
     g3: Dict[str, Any],
+    receipt_out: Optional[Path] = None,
 ) -> Dict[str, Any]:
     print("[4/4] Gate 4: Programmatically Verifying Gates 1-3 & Post-Run SHA256SUMS.txt Integrity...")
     if g1.get("status") != "PASS":
         raise AssertionError(f"Gate 4 interlock blocked: Gate 1 status={g1.get('status')!r}")
     if g2.get("status") != "PASS":
         raise AssertionError(f"Gate 4 interlock blocked: Gate 2 status={g2.get('status')!r}")
-    if g2.get("active_sorry_tokens") != 0 or g2.get("active_native_decide_tokens") != 0:
-        raise AssertionError("Gate 4 interlock blocked: Non-zero sorry/native_decide count in Gate 2")
+    if (
+        g2.get("active_sorry_tokens") != 0
+        or g2.get("active_native_decide_tokens") != 0
+        or g2.get("active_custom_axiom_tokens") != 0
+        or not g2.get("lean_codegen_1920b_byte_matched")
+    ):
+        raise AssertionError("Gate 4 interlock blocked: Lean 4 formal/codegen invariant violation")
     if g3.get("status") != "PASS":
         raise AssertionError(f"Gate 4 interlock blocked: Gate 3 status={g3.get('status')!r}")
 
@@ -262,29 +291,33 @@ def build_gate_4_receipt(
     if reverified_count != g3.get("files_verified"):
         raise AssertionError("Gate 4 interlock blocked: Post-gate SHA256SUMS count mismatch")
 
-    oracle_v2_data: Dict[str, Any] = {}
-    if (root / "oracle_free_v2_manifest.json").exists():
-        oracle_v2_data = json.loads((root / "oracle_free_v2_manifest.json").read_text(encoding="utf-8"))
+    oracle_v2_3_data = json.loads((root / "oracle_free_v2_manifest.json").read_text(encoding="utf-8"))
 
     receipt = {
         "preflight_timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "repository": "ultranetcommand-neo/Crimson_OS_Zero_Drift_Gate",
-        "release_version": "2.2.0",
+        "release_version": "2.3.0",
         "overall_interlock_verdict": "GO_FOR_RELEASE",
         "post_gate_sha256_files_reverified": reverified_count,
         "gate_1_symbolic_and_fuzz": g1,
         "gate_2_lean4_formal_kernel": g2,
         "gate_3_cleanroom_and_provenance": g3,
-        "oracle_free_v2_2_benchmark": oracle_v2_data,
+        "oracle_free_v2_3_benchmark": oracle_v2_3_data,
     }
-    out_path = root / "PREFLIGHT_RECEIPT.json"
+    out_path = (
+        Path(receipt_out)
+        if receipt_out is not None
+        else (Path(tempfile.gettempdir()) / "crimson_os_preflight_receipt.json")
+    )
     out_path.write_bytes((json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
-    print(f"      GO_FOR_RELEASE — {reverified_count} tracked files verified untouched; wrote {out_path.name}")
+    print(
+        f"      GO_FOR_RELEASE — {reverified_count} tracked files verified untouched "
+        f"(receipt written outside repo at {out_path})"
+    )
     return receipt
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Crimson OS 4-Gate Pre-Release Interlock.")
+    parser = argparse.ArgumentParser(description="Run Unified Crimson OS v2.3 4-Gate Pre-Release Interlock.")
     parser.add_argument(
         "--refresh-hashes",
         action="store_true",
@@ -294,6 +327,11 @@ def main() -> None:
         "--refresh-manifest",
         action="store_true",
         help="Also regenerate oracle_free_v2_manifest.json when used with --refresh-hashes.",
+    )
+    parser.add_argument(
+        "--receipt-out",
+        default=None,
+        help="Optional explicit path for preflight receipt JSON (defaults to system tempdir so git status stays clean).",
     )
     args = parser.parse_args()
 
@@ -305,7 +343,8 @@ def main() -> None:
     g3 = run_gate_3_cleanroom(
         ROOT, refresh_hashes=args.refresh_hashes, refresh_manifest=args.refresh_manifest
     )
-    build_gate_4_receipt(ROOT, g1, g2, g3)
+    receipt_target = Path(args.receipt_out) if args.receipt_out else None
+    build_gate_4_receipt(ROOT, g1, g2, g3, receipt_out=receipt_target)
     print("\nALL 4 PRE-RELEASE INTERLOCK GATES PASSED (VERDICT: GO_FOR_RELEASE).")
 
 
