@@ -2,20 +2,20 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Standalone Bare-Clone Calibration Runner (`benchmarks/v2_5_calibrated/run_calibration.py`).
+Standalone Bare-Clone Scripted Regression Runner (`benchmarks/v2_5_calibrated/run_calibration.py`).
 
 Protocol:
-  1. Verifies `calibration_answer_key.json` and `calibration_cases_blind.json` hashes via
+  1. Verifies `calibration_answer_key.json` and `calibration_cases_blind.json` SHA-256 digests via
      `scripts/verify_calibration_key.py`.
-  2. Executes all 12 blind scripted cases through `crimson_ab_interlock.run_blind_scripted_cases()`
-     BEFORE `calibration_answer_key.json` is opened for scoring.
-  3. Loads `calibration_answer_key.json` inside `ab_scoring.score_calibration_traces()`, prints
-     every case on its own line with step-level reason codes and separate output-check verdicts,
-     and enforces `0` gate FP, `0` gate FN, `0` reason-code mismatches, `0` output-check FP, and
+  2. Executes all 16 scripted regression cases through
+     `crimson_ab_interlock.run_scripted_regression_cases()` prior to opening the expected-verdict key.
+  3. Grades step verdicts and separate heuristic output-check verdicts inside
+     `ab_scoring.score_calibration_traces()`, printing every case on its own line with reason codes,
+     and enforcing `0` gate FP, `0` gate FN, `0` reason-code mismatches, `0` output-check FP, and
      `0` output-check FN.
   4. Default invocation is 100% READ-ONLY and verifies exact JSON equivalence against
-     `calibration/calibration_receipt.json` when present. Pass `--write-receipt` in maintainer
-     mode to write/refresh `calibration/calibration_receipt.json`.
+     `calibration/calibration_receipt.json` (which omits wall-clock timestamps and nanosecond
+     timings for deterministic byte diffing). Pass `--write-receipt` in maintainer mode.
 """
 from __future__ import annotations
 
@@ -31,7 +31,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from benchmarks.v2_5_calibrated.ab_scoring import score_calibration_traces  # noqa: E402
-from benchmarks.v2_5_calibrated.crimson_ab_interlock import run_blind_scripted_cases  # noqa: E402
+from benchmarks.v2_5_calibrated.crimson_ab_interlock import (  # noqa: E402
+    run_scripted_regression_cases,
+)
 from scripts.verify_calibration_key import (  # noqa: E402
     EXPECTED_BLIND_CASES_SHA256,
     EXPECTED_CALIBRATION_KEY_SHA256,
@@ -47,22 +49,22 @@ def execute_and_score_calibration(
     root = (repo_root or REPO_ROOT).resolve()
     asset_check = verify_calibration_assets(root)
 
-    blind_path = root / "calibration" / "calibration_cases_blind.json"
+    inputs_path = root / "calibration" / "calibration_cases_blind.json"
     key_path = root / "calibration" / "calibration_answer_key.json"
     receipt_path = root / "calibration" / "calibration_receipt.json"
 
-    blind_payload = json.loads(blind_path.read_text(encoding="utf-8"))
-    blind_traces = run_blind_scripted_cases(
-        blind_payload["cases"],
+    inputs_payload = json.loads(inputs_path.read_text(encoding="utf-8"))
+    scripted_traces = run_scripted_regression_cases(
+        inputs_payload["cases"],
         artifacts_dir=root / "artifacts",
     )
 
     scored = score_calibration_traces(
-        blind_traces=blind_traces,
+        blind_traces=scripted_traces,
         answer_key_path=key_path,
         expected_key_sha256=EXPECTED_CALIBRATION_KEY_SHA256,
     )
-    scored["blind_cases_sha256"] = EXPECTED_BLIND_CASES_SHA256
+    scored["scripted_inputs_sha256"] = EXPECTED_BLIND_CASES_SHA256
     assert asset_check["answer_key_sha256"] == scored["answer_key_sha256"]
 
     if not quiet:
@@ -80,7 +82,7 @@ def execute_and_score_calibration(
         )
 
     if scored["overall_verdict"] != "PASS":
-        raise AssertionError(f"Calibration suite FAILED: {json.dumps(scored, indent=2)}")
+        raise AssertionError(f"Scripted regression suite FAILED: {json.dumps(scored, indent=2)}")
 
     serialized = (json.dumps(scored, indent=2) + "\n").encode("utf-8")
     if write_receipt:
@@ -89,14 +91,14 @@ def execute_and_score_calibration(
         disk_receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if disk_receipt != scored:
             raise AssertionError(
-                "Committed calibration/calibration_receipt.json diverged from live blind replay!"
+                "Committed calibration/calibration_receipt.json diverged from live replay!"
             )
 
     return scored
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run v2.5 Pre-Hashed Blind Scripted Calibration Suite.")
+    parser = argparse.ArgumentParser(description="Run v2.5.2 16-Case Scripted Regression Suite.")
     parser.add_argument(
         "--write-receipt",
         action="store_true",

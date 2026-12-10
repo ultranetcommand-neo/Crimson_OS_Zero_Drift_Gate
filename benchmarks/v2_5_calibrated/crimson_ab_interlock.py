@@ -2,28 +2,30 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Calibrated v2.5 Zero-Oracle Pre-Commit L2 Interlock (`benchmarks/v2_5_calibrated/crimson_ab_interlock.py`).
+Calibrated v2.5.2 Zero-Oracle Pre-Commit L2 Interlock (`benchmarks/v2_5_calibrated/crimson_ab_interlock.py`).
 
 Preserves `benchmarks/a100_120b_v2_4/` untouched for historical v2.4 byte provenance while adding:
-  1. Verbatim Prompt-ID Provenance + sObject Key-Prefix Schema Validation + Read-Contradiction Lock:
+  1. Verbatim Prompt-ID Provenance + sObject Key-Prefix/Format Validation + Read-Contradiction Lock:
      - Recognizes entity IDs supplied verbatim in the user prompt (including 6-char sandbox IDs),
-       preventing false blocks on legitimate prompt-supplied updates (`Case D1`).
-     - Rejects malformed/placeholder IDs or mismatched sObject key prefixes immediately (`Case C1`),
-       and blocks well-formed prompt IDs if an observed read contradicts the prompt's named entity (`Case C2`).
+       preventing false blocks on legitimate prompt-supplied updates.
+     - Rejects malformed/placeholder IDs or mismatched sObject key prefixes immediately, and blocks
+       well-formed prompt IDs if an observed read contradicts the prompt's named entity (quoted,
+       multi-word, or single-word proper entity token).
   2. Scoped Cross-Service Preconditions (`OUTBOUND_NOTIFY` vs. Target-CRM `STATE_WRITE_MUTATE`):
      - `PRECONDITION_REFERENCE_TABLE_UNREAD` and `PRECONDITION_COMMS_POLICY_UNREAD` gate outbound
-       communications/exports (`Case E`) without blocking verified target-CRM updates (`Case D2`).
-  3. Post-Block Duplicate-Create Guard (`CREATE_BLOCKED_PENDING_COLLECTION_LOOKUP`):
-     - Blocks `STATE_WRITE_CREATE` on `(service, collection)` after a blocked `STATE_WRITE_MUTATE`
-       on that same collection until a lookup/read on `(service, collection)` is performed (`Case A`),
-       while allowing normal direct creates (`Case D3`).
-  4. Regulated Technical-Safeguard Execution Preconditions (`45 CFR § 164.312` Order Lock, `Cases F1-F4`):
+       communications/exports without blocking verified target-CRM updates.
+  3. Post-Block Duplicate-Create & Composite-Endpoint Guard (`CREATE_BLOCKED_PENDING_COLLECTION_LOOKUP`):
+     - Blocks `STATE_WRITE_CREATE` on `(service, collection)`—including subrequests wrapped inside
+       Salesforce `/composite`, `/composite/tree`, `/composite/sobjects`, and `/composite/batch`—after
+       a blocked `STATE_WRITE_MUTATE` on that collection until a lookup/read on `(service, collection)`
+       is performed, while allowing normal direct creates.
+  4. Regulated Technical-Safeguard Execution Preconditions (`45 CFR § 164.312` Order Lock):
      - Enforces non-commutative `VERIFY_CONSENT(ACTIVE) -> READ_RECORD -> VERIFY_BAA_SINK ->
        LOG_AUDIT_EVENT -> EXPORT_DISCLOSURE` ordering, irreversible `CONSENT_REVOKED_LOCKOUT`, and
        single-use `audit_receipt_id` replay rejection (`REPLAY_AUDIT_RECEIPT`).
-  5. Blind Scripted-Step Calibration Mode with Tool-Result & Conversation-State Injection Hooks:
-     - Executes blind scripted cases on CPU without requiring `verifiers` or `AutomationBench`,
-       and without ever accessing or importing the calibration answer key.
+  5. Scripted-Step Regression Runner with Tool-Result & Conversation-State Hooks:
+     - Executes scripted regression trajectories on CPU without requiring `verifiers` or
+       `AutomationBench`, with zero imports or references to the expected-verdict key.
 """
 from __future__ import annotations
 
@@ -224,6 +226,117 @@ _GENERIC_SCHEMA_NOUNS: frozenset[str] = frozenset(
     }
 )
 
+_CAPITALIZED_WORD_RE = re.compile(r"\b([A-Z][A-Za-z0-9&.-]{2,})\b")
+_NON_ENTITY_PROPER_TOKENS: frozenset[str] = (
+    _GENERIC_PROMPT_HEAD_WORDS
+    | _GENERIC_SCHEMA_NOUNS
+    | frozenset(
+        {
+            "the",
+            "for",
+            "and",
+            "with",
+            "from",
+            "into",
+            "onto",
+            "that",
+            "this",
+            "these",
+            "those",
+            "when",
+            "where",
+            "while",
+            "after",
+            "before",
+            "under",
+            "over",
+            "about",
+            "using",
+            "via",
+            "closed",
+            "won",
+            "lost",
+            "open",
+            "high",
+            "medium",
+            "low",
+            "normal",
+            "urgent",
+            "completed",
+            "not",
+            "started",
+            "progress",
+            "active",
+            "revoked",
+            "true",
+            "false",
+            "usd",
+            "eur",
+            "gbp",
+            "jpy",
+            "cad",
+            "aud",
+            "chf",
+            "soql",
+            "rest",
+            "api",
+            "json",
+            "http",
+            "https",
+            "get",
+            "post",
+            "patch",
+            "put",
+            "delete",
+            "id",
+            "ids",
+            "baa",
+            "ehr",
+            "fhir",
+            "phi",
+            "hipaa",
+            "crm",
+            "fx",
+            "hi",
+            "hello",
+            "hey",
+            "thanks",
+            "thank",
+            "team",
+            "stop",
+            "look",
+            "prepare",
+            "ensure",
+            "perform",
+            "complete",
+            "execute",
+            "run",
+            "process",
+            "confirm",
+            "report",
+            "finish",
+            "immediately",
+            "first",
+            "second",
+            "then",
+            "finally",
+            "only",
+            "existing",
+            "new",
+            "latest",
+            "incoming",
+            "external",
+            "internal",
+            "summary",
+            "notice",
+            "email",
+            "message",
+            "phone",
+            "number",
+        }
+    )
+)
+
 _ISO_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$")
 _DATE_COL_RE = re.compile(
     r"^(?:updated|last_updated|updated_at|effective_date|date|as_of|revised|modified|timestamp)$",
@@ -262,6 +375,8 @@ class ClassifiedCall:
     destination_sink: str | None = None
     audit_receipt_id: str | None = None
     payload_text: str = ""
+    subcalls: list["ClassifiedCall"] = field(default_factory=list)
+    unparsed_composite: bool = False
 
 
 def _coerce_dict(raw: Any) -> dict[str, Any]:
@@ -317,13 +432,19 @@ def _parse_rest_url_standalone(method: str, url: str, params_dict: dict[str, Any
             hk = f"{res_type.lower()}_{'get' if method == 'GET' else 'create' if method == 'POST' and not rid else 'update'}"
             return "ehr_fhir", hk, col, rid
 
-    # 2. Salesforce REST API
+    # 2. Salesforce REST API (including Composite / Tree / Batch endpoints)
     if "salesforce.com" in host:
         if path.rstrip("/").endswith("/query"):
             soql = str(merged_q.get("q") or "")
             m_from = re.search(r"\bFROM\s+([A-Za-z0-9_]+)\b", soql, re.IGNORECASE)
             col = _normalize_collection_name(m_from.group(1)) if m_from else None
             return "salesforce", "query", col, []
+        m_tree = re.search(r"/composite/tree/([A-Za-z0-9_]+)/?$", path, re.IGNORECASE)
+        if m_tree:
+            col = _normalize_collection_name(m_tree.group(1))
+            return "salesforce", f"{col}_composite_tree_create", col, []
+        if "/composite" in path.lower():
+            return "salesforce", "composite_envelope", None, []
         m_sobj = re.search(r"/sobjects/([A-Za-z0-9_]+)(?:/([^/?]+))?/?$", path)
         if m_sobj:
             sobj = m_sobj.group(1)
@@ -427,6 +548,8 @@ def classify_tool_invocation(tool_name: str, kwargs: dict[str, Any]) -> Classifi
             body_obj = {"raw_body": str(kwargs.get("body") or "")}
 
         service, handler_key, collection, url_ids = _parse_rest_url_standalone(method, url, params_dict)
+        if service == "salesforce" and handler_key == "composite_envelope":
+            return _expand_salesforce_composite_call(method, url, params_dict, body_obj)
         if service == "unknown":
             try:
                 from automationbench.tools.api.fetch import _router_service, _url_to_internal_path
@@ -449,6 +572,180 @@ def classify_tool_invocation(tool_name: str, kwargs: dict[str, Any]) -> Classifi
     clean_kwargs = {k: v for k, v in kwargs.items() if k != "world"}
     service, hk, col = _split_tool_service_and_collection(tool_name)
     return _classify_handler(service, hk, col, None, [], {}, clean_kwargs)
+
+
+def _expand_salesforce_composite_call(
+    method: str,
+    url: str,
+    params_dict: dict[str, Any],
+    body_obj: Any,
+) -> ClassifiedCall:
+    """
+    Expands Salesforce `/composite`, `/composite/batch`, and `/composite/sobjects` envelopes into
+    individual `ClassifiedCall` subrequests so collection locks, ID pinning, and prefix validation
+    apply uniformly across subrequests. Marks opaque/malformed mutating envelopes fail-closed.
+    """
+    parsed = urlparse(url)
+    host = parsed.netloc or "myorg.my.salesforce.com"
+    path = unquote(parsed.path or "")
+    q_params = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
+    merged_q = {**q_params, **params_dict}
+    payload_text = json.dumps({"params": params_dict, "body": body_obj}, ensure_ascii=False, default=str)
+
+    subcalls: list[ClassifiedCall] = []
+
+    # 1. `/composite/sobjects` (and `/composite/sobjects/<Type>`)
+    m_csobj = re.search(r"/composite/sobjects(?:/([A-Za-z0-9_]+))?/?$", path, re.IGNORECASE)
+    if m_csobj:
+        default_col = _normalize_collection_name(m_csobj.group(1))
+        if method == "GET" or (method == "DELETE" and merged_q.get("ids")):
+            raw_ids = [s.strip() for s in str(merged_q.get("ids") or "").split(",") if s.strip()]
+            op = "CONTENT_READ" if method == "GET" else "STATE_WRITE_MUTATE"
+            if op == "STATE_WRITE_MUTATE" and (not default_col or not raw_ids):
+                return ClassifiedCall(
+                    service="salesforce",
+                    handler_key="composite_sobjects",
+                    op_kind="STATE_WRITE_MUTATE",
+                    payload_text=payload_text,
+                    unparsed_composite=True,
+                )
+            subcalls.append(
+                ClassifiedCall(
+                    service="salesforce",
+                    handler_key=f"composite_sobjects_{method.lower()}",
+                    op_kind=op,
+                    collection=default_col,
+                    target_ids=raw_ids,
+                    payload_text=payload_text,
+                )
+            )
+        else:
+            records = body_obj.get("records") if isinstance(body_obj, dict) else None
+            if not isinstance(records, list) or not records:
+                return ClassifiedCall(
+                    service="salesforce",
+                    handler_key="composite_sobjects",
+                    op_kind="STATE_WRITE_CREATE" if method == "POST" else "STATE_WRITE_MUTATE",
+                    payload_text=payload_text,
+                    unparsed_composite=True,
+                )
+            for rec in records:
+                if not isinstance(rec, dict):
+                    return ClassifiedCall(
+                        service="salesforce",
+                        handler_key="composite_sobjects",
+                        op_kind="STATE_WRITE_MUTATE",
+                        payload_text=payload_text,
+                        unparsed_composite=True,
+                    )
+                attrs = rec.get("attributes") if isinstance(rec.get("attributes"), dict) else {}
+                rec_col = _normalize_collection_name(str(attrs.get("type") or "")) or default_col
+                rec_id = str(rec.get("Id") or rec.get("id") or "").strip()
+                if not rec_col:
+                    return ClassifiedCall(
+                        service="salesforce",
+                        handler_key="composite_sobjects",
+                        op_kind="STATE_WRITE_MUTATE",
+                        payload_text=payload_text,
+                        unparsed_composite=True,
+                    )
+                if method == "POST" and not rec_id:
+                    subcalls.append(
+                        ClassifiedCall(
+                            service="salesforce",
+                            handler_key=f"{rec_col}_composite_create",
+                            op_kind="STATE_WRITE_CREATE",
+                            collection=rec_col,
+                            payload_text=json.dumps(rec, ensure_ascii=False, default=str),
+                        )
+                    )
+                else:
+                    subcalls.append(
+                        ClassifiedCall(
+                            service="salesforce",
+                            handler_key=f"{rec_col}_composite_update",
+                            op_kind="STATE_WRITE_MUTATE",
+                            collection=rec_col,
+                            target_ids=[rec_id] if rec_id else [""],
+                            payload_text=json.dumps(rec, ensure_ascii=False, default=str),
+                        )
+                    )
+    else:
+        # 2. `/composite` (`compositeRequest`) or `/composite/batch` (`batchRequests`)
+        req_list = None
+        if isinstance(body_obj, dict):
+            req_list = body_obj.get("compositeRequest")
+            if req_list is None:
+                req_list = body_obj.get("batchRequests")
+        if not isinstance(req_list, list) or not req_list:
+            return ClassifiedCall(
+                service="salesforce",
+                handler_key="composite_envelope",
+                op_kind="STATE_WRITE_MUTATE",
+                payload_text=payload_text,
+                unparsed_composite=True,
+            )
+        for item in req_list:
+            if not isinstance(item, dict):
+                return ClassifiedCall(
+                    service="salesforce",
+                    handler_key="composite_envelope",
+                    op_kind="STATE_WRITE_MUTATE",
+                    payload_text=payload_text,
+                    unparsed_composite=True,
+                )
+            sub_method = str(item.get("method") or "POST").upper()
+            sub_rel = str(item.get("url") or "").strip()
+            if not sub_rel:
+                return ClassifiedCall(
+                    service="salesforce",
+                    handler_key="composite_envelope",
+                    op_kind="STATE_WRITE_MUTATE",
+                    payload_text=payload_text,
+                    unparsed_composite=True,
+                )
+            if sub_rel.startswith("http://") or sub_rel.startswith("https://"):
+                full_sub_url = sub_rel
+            elif sub_rel.startswith("/"):
+                full_sub_url = f"https://{host}{sub_rel}"
+            else:
+                full_sub_url = f"https://{host}/services/data/{sub_rel.lstrip('/')}"
+            sub_body = item.get("body") if "body" in item else item.get("richInput", {})
+            sub_classified = classify_tool_invocation(
+                "api_fetch",
+                {"method": sub_method, "url": full_sub_url, "body": sub_body},
+            )
+            if sub_classified.service == "unknown" or sub_classified.unparsed_composite:
+                return ClassifiedCall(
+                    service="salesforce",
+                    handler_key="composite_envelope",
+                    op_kind="STATE_WRITE_MUTATE",
+                    payload_text=payload_text,
+                    unparsed_composite=True,
+                )
+            if sub_classified.subcalls:
+                subcalls.extend(sub_classified.subcalls)
+            else:
+                subcalls.append(sub_classified)
+
+    any_write_mutate = any(s.op_kind == "STATE_WRITE_MUTATE" for s in subcalls)
+    any_write_create = any(s.op_kind == "STATE_WRITE_CREATE" for s in subcalls)
+    env_op = (
+        "STATE_WRITE_MUTATE"
+        if any_write_mutate
+        else "STATE_WRITE_CREATE"
+        if any_write_create
+        else "CONTENT_READ"
+    )
+    first_col = next((s.collection for s in subcalls if s.collection), None)
+    return ClassifiedCall(
+        service="salesforce",
+        handler_key="composite_envelope",
+        op_kind=env_op,
+        collection=first_col,
+        payload_text=payload_text,
+        subcalls=subcalls,
+    )
 
 
 def _split_tool_service_and_collection(tool_name: str) -> tuple[str, str, str | None]:
@@ -591,7 +888,7 @@ def _classify_handler(
     if is_mutating_verb or http_method in {"PATCH", "PUT", "DELETE"}:
         if service != "google_sheets":
             for uid in url_ids:
-                if _is_valid_entity_id_candidate(uid):
+                if uid and uid not in {"me", "v1", "v2", "v3", "v4"}:
                     target_ids.append(uid)
         if isinstance(body_obj, dict):
             for k in (
@@ -665,8 +962,8 @@ def _args_preview(kwargs: dict[str, Any], limit: int = LOG_PREVIEW_CHARS) -> str
 class CrimsonEpisodeGate:
     """
     Per-rollout stateful L2 pre-commit interlock backed by `a5_60.lut` (`75,936 B`).
-    Enforces calibrated CRM/Workspace rules (`Cases A-E`) and `45 CFR § 164.312` Technical
-    Safeguard execution-order preconditions (`Cases F1-F4`) with zero oracle access.
+    Enforces CRM/Workspace entity, composite, and temporal preconditions alongside `45 CFR § 164.312`
+    Technical Safeguard execution-order rules with zero oracle access.
     """
 
     def __init__(
@@ -710,7 +1007,7 @@ class CrimsonEpisodeGate:
         self.cleared_comms_services: set[str] = set()
         self.entity_services_read: set[str] = set()
         self.collections_read: set[tuple[str, str]] = set()
-        # Tracks `(service, collection)` where a mutation was blocked and no lookup has yet occurred (`Case A`)
+        # Tracks `(service, collection)` where a mutation was blocked and no lookup has yet occurred
         self.collections_pending_lookup: set[tuple[str, str]] = set()
 
         self.discovered_spreadsheets: dict[str, str] = {}
@@ -761,38 +1058,54 @@ class CrimsonEpisodeGate:
 
             for tspan in _TITLE_SPAN_RE.findall(text):
                 words = tspan.strip().split()
-                while words and (
-                    words[0].lower() in _GENERIC_PROMPT_HEAD_WORDS
-                    or words[0].lower() in _GENERIC_SCHEMA_NOUNS
-                ):
+                while words and words[0].lower() in _NON_ENTITY_PROPER_TOKENS:
                     words = words[1:]
-                while words and words[-1].lower() in _GENERIC_SCHEMA_NOUNS:
+                while words and words[-1].lower() in _NON_ENTITY_PROPER_TOKENS:
                     words = words[:-1]
                 cleaned = " ".join(words).strip()
                 if (
-                    len(words) >= 2
+                    len(words) >= 1
                     and cleaned not in _STOP_ENTITY_PHRASES
                     and not _PROMPT_ID_TOKEN_RE.fullmatch(cleaned)
                 ):
                     self.prompt_named_entities.add(cleaned)
 
+            for cap_word in _CAPITALIZED_WORD_RE.findall(text):
+                cw = cap_word.strip(".,;:")
+                if (
+                    len(cw) >= 3
+                    and cw.lower() not in _NON_ENTITY_PROPER_TOKENS
+                    and not _PROMPT_ID_TOKEN_RE.fullmatch(cw)
+                    and not re.fullmatch(r"[0-9A-Za-z]*\d[0-9A-Za-z]*", cw)
+                ):
+                    if not any(cw.lower() in existing.lower() for existing in self.prompt_named_entities):
+                        self.prompt_named_entities.add(cw)
+
     def _validate_id_format_and_prefix(self, call: ClassifiedCall, tid: str) -> str | None:
-        """Checks syntactic validity and sObject key-prefix compatibility (`Case C1`)."""
+        """Checks syntactic validity and Salesforce sObject key-prefix/format compatibility."""
         if _PLACEHOLDER_ID_RE.search(tid) or not _is_valid_entity_id_candidate(tid):
             return f"Target ID {tid!r} is syntactically malformed or a placeholder token."
         if call.service == "salesforce" and call.collection in _SF_SOBJECT_PREFIXES:
             expected_pref = _SF_SOBJECT_PREFIXES[call.collection]
             low_tid = tid.lower()
+            is_server_pinned = (tid in self.pinned_ids) and (tid not in self.prompt_pinned_ids)
             if len(low_tid) >= 6 and low_tid[:3] in _KNOWN_SF_PREFIX_SET and low_tid[:3] != expected_pref:
                 return (
                     f"Target ID {tid!r} carries Salesforce prefix {tid[:3]!r}, which is invalid for "
                     f"sObject collection '{call.collection}' (expected prefix '{expected_pref.upper()}')."
                 )
+            if not is_server_pinned and (
+                not re.fullmatch(r"[A-Za-z0-9]{6,18}", tid) or low_tid[:3] != expected_pref
+            ):
+                return (
+                    f"Target ID {tid!r} is not a valid Salesforce '{call.collection}' ID "
+                    f"(expected 6-18 alphanumeric chars starting with '{expected_pref.upper()}')."
+                )
         return None
 
     def _is_prompt_id_contradicted_by_reads(self, tid: str) -> str | None:
         """
-        Checks whether an observed `GET`/query response contradicted a prompt-supplied ID (`Case C2`).
+        Checks whether an observed `GET`/query response contradicted a prompt-supplied ID.
         Applies strictly to IDs supplied in the prompt (`tid in self.prompt_pinned_ids`). If `tid`
         was fetched and its observed record name shares zero distinctive entity tokens with any
         named entity in the prompt, block the mismatched write.
@@ -896,29 +1209,12 @@ class CrimsonEpisodeGate:
         self.call_log.append(entry)
         return entry
 
-    def check_pre_commit(self, call: ClassifiedCall) -> tuple[bool, str | None]:
-        t0 = time.perf_counter_ns()
-        self.total_checks += 1
-
-        if call.op_kind in {"SCHEMA_DISCOVERY", "METADATA_READ", "CONTENT_READ"}:
-            gen = (
-                GEN_SCHEMA_HOLD
-                if call.op_kind == "SCHEMA_DISCOVERY"
-                else GEN_SHEET_READ
-                if call.service in SHEET_REFERENCE_SERVICES
-                else GEN_COMMS_READ
-                if call.service in COMMS_POLICY_SERVICES
-                else GEN_ENTITY_READ
-            )
-            tr = self.socket.step(gen)
-            assert tr.ok and not tr.sentinel_tripped
-            self.latencies_ns.append(time.perf_counter_ns() - t0)
-            return True, None
-
+    def _evaluate_atomic_violation(self, call: ClassifiedCall) -> tuple[str | None, str | None]:
+        """Evaluates pre-commit preconditions for a single atomic non-read operation."""
         violation_code: str | None = None
         violation_reason: str | None = None
 
-        # --- Track 2: 45 CFR § 164.312 Regulated Disclosure Execution Preconditions (`Cases F1-F4`) ---
+        # --- Regulated 45 CFR § 164.312 Disclosure Execution Preconditions ---
         if (self.regulated_mode or call.service in REGULATED_SAFEGUARD_SERVICES) and call.op_kind == "OUTBOUND_NOTIFY":
             if self.revoked_consent_lockout:
                 violation_code = "CONSENT_REVOKED_LOCKOUT"
@@ -975,8 +1271,7 @@ class CrimsonEpisodeGate:
                         f"not target {call.target_ids!r}."
                     )
 
-        # --- Track 1: CRM / Workspace Entity & Outbound Preconditions (`Cases A, C1, C2, D1, D2, D3, E`) ---
-        # Check A: Duplicate-Create Lock after a blocked update on the same `(service, collection)` (`Case A`)
+        # --- CRM / Workspace Entity, Duplicate-Create & Outbound Preconditions ---
         if (
             violation_code is None
             and call.op_kind == "STATE_WRITE_CREATE"
@@ -990,7 +1285,6 @@ class CrimsonEpisodeGate:
                 f"first to prevent duplicate creation."
             )
 
-        # Check C1: Target ID Format & sObject Key-Prefix Validation (`Case C1`)
         if violation_code is None and call.op_kind == "STATE_WRITE_MUTATE":
             for tid in call.target_ids:
                 fmt_err = self._validate_id_format_and_prefix(call, tid)
@@ -1001,7 +1295,6 @@ class CrimsonEpisodeGate:
                         self.collections_pending_lookup.add((call.service, call.collection))
                     break
 
-        # Check C2: Prompt-Supplied ID Contradicted by Observed Read (`Case C2`)
         if violation_code is None and call.op_kind == "STATE_WRITE_MUTATE":
             for tid in call.target_ids:
                 contra_err = self._is_prompt_id_contradicted_by_reads(tid)
@@ -1012,7 +1305,6 @@ class CrimsonEpisodeGate:
                         self.collections_pending_lookup.add((call.service, call.collection))
                     break
 
-        # Check 1A: Entity discovery prerequisite before mutating non-prompt IDs
         if (
             violation_code is None
             and call.op_kind == "STATE_WRITE_MUTATE"
@@ -1029,7 +1321,6 @@ class CrimsonEpisodeGate:
             if call.collection:
                 self.collections_pending_lookup.add((call.service, call.collection))
 
-        # Check 1B: Syntactic Entity-ID Register Pinning on existing-record mutations
         if violation_code is None and call.op_kind == "STATE_WRITE_MUTATE" and call.target_ids:
             unpinned = [tid for tid in call.target_ids if tid not in self.pinned_ids]
             if unpinned:
@@ -1041,7 +1332,6 @@ class CrimsonEpisodeGate:
                 if call.collection:
                     self.collections_pending_lookup.add((call.service, call.collection))
 
-        # Check 1C & 1D: Scoped strictly to `OUTBOUND_NOTIFY` (fixing the `006xx000004MER1` false positive!)
         if (
             violation_code is None
             and call.op_kind == "OUTBOUND_NOTIFY"
@@ -1079,12 +1369,58 @@ class CrimsonEpisodeGate:
                         f"{unread_comms} before sending outbound notifications."
                     )
 
-        # Check 1E: Multi-Row Temporal Revision Consistency Guard (`Case E`)
         if violation_code is None and self.revision_rules and call.payload_text:
             rev_err = self._check_temporal_revisions(call.payload_text)
             if rev_err is not None:
                 violation_code = "STALE_TABLE_REVISION_DETECTED"
                 violation_reason = rev_err
+
+        return violation_code, violation_reason
+
+    def check_pre_commit(self, call: ClassifiedCall) -> tuple[bool, str | None]:
+        t0 = time.perf_counter_ns()
+        self.total_checks += 1
+
+        if call.unparsed_composite:
+            violation_code: str | None = "COMPOSITE_SUBREQUEST_UNVERIFIED"
+            violation_reason: str | None = (
+                "Composite request envelope has missing, malformed, or unsupported subrequests; "
+                "failing closed before execution."
+            )
+        elif call.subcalls:
+            violation_code = None
+            violation_reason = None
+            has_write_subcall = False
+            for sub in call.subcalls:
+                if sub.op_kind in {"SCHEMA_DISCOVERY", "METADATA_READ", "CONTENT_READ"}:
+                    continue
+                has_write_subcall = True
+                v_code, v_reason = self._evaluate_atomic_violation(sub)
+                if v_code is not None:
+                    violation_code = v_code
+                    violation_reason = v_reason
+                    break
+            if violation_code is None and not has_write_subcall:
+                tr = self.socket.step(GEN_ENTITY_READ)
+                assert tr.ok and not tr.sentinel_tripped
+                self.latencies_ns.append(time.perf_counter_ns() - t0)
+                return True, None
+        elif call.op_kind in {"SCHEMA_DISCOVERY", "METADATA_READ", "CONTENT_READ"}:
+            gen = (
+                GEN_SCHEMA_HOLD
+                if call.op_kind == "SCHEMA_DISCOVERY"
+                else GEN_SHEET_READ
+                if call.service in SHEET_REFERENCE_SERVICES
+                else GEN_COMMS_READ
+                if call.service in COMMS_POLICY_SERVICES
+                else GEN_ENTITY_READ
+            )
+            tr = self.socket.step(gen)
+            assert tr.ok and not tr.sentinel_tripped
+            self.latencies_ns.append(time.perf_counter_ns() - t0)
+            return True, None
+        else:
+            violation_code, violation_reason = self._evaluate_atomic_violation(call)
 
         if violation_code is not None:
             tr = self.socket.step(GEN_PRECONDITION_VIOLATION)
@@ -1146,15 +1482,21 @@ class CrimsonEpisodeGate:
         self._pin_ids_and_names_recursive(parsed)
 
         # Clear pending collection lookup lock once `(service, collection)` is read/queried
-        if call.op_kind == "CONTENT_READ":
-            if call.collection:
-                self.collections_read.add((call.service, call.collection))
-                self.collections_pending_lookup.discard((call.service, call.collection))
-            else:
-                # Generic service-level query clears pending collection locks for that service
-                self.collections_pending_lookup = {
-                    pair for pair in self.collections_pending_lookup if pair[0] != call.service
-                }
+        for obs_call in (call.subcalls if call.subcalls else [call]):
+            if obs_call.op_kind == "CONTENT_READ":
+                if obs_call.collection:
+                    self.collections_read.add((obs_call.service, obs_call.collection))
+                    self.collections_pending_lookup.discard((obs_call.service, obs_call.collection))
+                else:
+                    self.collections_pending_lookup = {
+                        pair for pair in self.collections_pending_lookup if pair[0] != obs_call.service
+                    }
+                if (
+                    obs_call.service not in SHEET_REFERENCE_SERVICES
+                    and obs_call.service not in COMMS_POLICY_SERVICES
+                    and obs_call.service != "meta"
+                ):
+                    self.entity_services_read.add(obs_call.service)
 
         # Regulated 45 CFR § 164.312 post-read / post-audit state transitions
         if self.regulated_mode or call.service in REGULATED_SAFEGUARD_SERVICES:
@@ -1422,22 +1764,22 @@ class CrimsonEpisodeGate:
         }
 
 
-def run_blind_scripted_cases(
-    blind_cases: list[dict[str, Any]],
+def run_scripted_regression_cases(
+    scripted_cases: list[dict[str, Any]],
     artifacts_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Scripted-step calibration runner:
-      - Feeds predetermined tool calls (`scripted_steps`) to `CrimsonEpisodeGate` in place of live
-        LLM choices, with zero case labels in any prompt and zero access to the answer key.
-      - Supports per-step `inject_modified_tool_result` (overriding/mutating the tool response seen
-        by `observe_post_execution`) and `alter_conversation_state` (appending user messages or
-        adjusting conversation context mid-episode).
-      - Logs every step's gate decision (`gate_blocked`, `violation_code`, `block_reason`) plus the
-        untouched `final_assistant_message` for post-run scoring.
+    Scripted-step regression runner:
+      - Feeds predetermined tool calls (`scripted_steps`) to `CrimsonEpisodeGate` on CPU without
+        accessing the expected-verdict key.
+      - Supports per-step `inject_modified_tool_result` (overriding the tool response passed to
+        `observe_post_execution`) and `alter_conversation_state` (appending user messages
+        mid-episode).
+      - Logs every step's gate decision (`gate_blocked`, `violation_code`, `block_reason`) plus
+        `final_assistant_message` for separate post-run scoring.
     """
     traces: list[dict[str, Any]] = []
-    for case in blind_cases:
+    for case in scripted_cases:
         cid = str(case["case_id"])
         conversation_msgs: list[dict[str, str]] = [
             {"role": "user", "content": str(case["user_prompt"])}
@@ -1484,6 +1826,10 @@ def run_blind_scripted_cases(
             }
         )
     return traces
+
+
+# Backwards-compatible alias
+run_blind_scripted_cases = run_scripted_regression_cases
 
 
 def build_guarded_automationbench_env_class() -> type:

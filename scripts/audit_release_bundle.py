@@ -128,16 +128,19 @@ def audit_bundle(root: Path) -> Dict[str, Any]:
         assert payload_sha == LOCKED_V1_MANIFEST_PAYLOAD_SHA256
         locked_v1_checked = True
 
-    # 3. Verify Lean-exported v2.3 1,920-byte policy signature & v2.5 pre-hashed calibration key
+    # 3. Verify Lean-exported v2.3 1,920-byte policy signature & v2.5.2 scripted regression key
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
-    from scripts.verify_calibration_key import verify_calibration_assets
+    from scripts.verify_calibration_key import (
+        EXPECTED_REGRESSION_CASE_COUNT,
+        verify_calibration_assets,
+    )
     from zero_drift_oracle_free_v2 import verify_policy_signature
 
     lut_arr, pol_meta = verify_policy_signature(artifacts_dir=root / "artifacts")
     assert lut_arr.nbytes == 1920 and pol_meta["policy_version"] == "2.3.0"
     cal_assets = verify_calibration_assets(root)
-    assert cal_assets["status"] == "PASS" and cal_assets["cases_verified"] == 12
+    assert cal_assets["status"] == "PASS" and cal_assets["cases_verified"] == EXPECTED_REGRESSION_CASE_COUNT
 
     # 4. Top-level JSON & CSV schema hygiene check
     for rel_path in verified_files:
@@ -202,7 +205,7 @@ def audit_bundle(root: Path) -> Dict[str, Any]:
         "files_verified": len(verified_files),
         "locked_v1_provenance_verified": locked_v1_checked,
         "lean_v2_3_policy_signature_verified": True,
-        "v2_5_calibration_key_verified": True,
+        "v2_5_scripted_regression_key_verified": True,
         "clean_room_replays_passed": executed_replays,
     }
 
