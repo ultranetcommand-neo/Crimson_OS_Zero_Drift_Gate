@@ -2,7 +2,7 @@
 license: apache-2.0
 language:
   - en
-pretty_name: "Crimson OS Zero-Drift Gate v2.3: Lean-Compiled 1,920 B L1 Policy, Host Anti-Replay Session & L2 Discovery Benchmark"
+pretty_name: "Crimson OS Zero-Drift Gate v2.4: Lean-Compiled 1,920 B L1 Policy, 512-Step A100 gpt-oss-120b Horizon Duel & AutomationBench 1.5 Pre-Commit Interlock"
 size_categories:
   - 1K<n<10K
 task_categories:
@@ -16,6 +16,8 @@ tags:
   - fail-closed
   - long-context
   - rope
+  - gpt-oss-120b
+  - automationbench
   - qwen3
   - crimson-os
   - benchmark
@@ -31,9 +33,9 @@ configs:
         path: data/companion_1536_bge_large_cosine.csv
 ---
 
-# Crimson OS | Zero-Drift Gate v2.3 — Lean-Compiled `1,920 B` L1 Policy, Sovereign Runtime & Benchmark (Apache 2.0)
+# Crimson OS | Zero-Drift Gate v2.4 — Lean-Compiled `1,920 B` L1 Policy, `A100` `gpt-oss-120b` Horizon Duel & `AutomationBench 1.5` Interlock (Apache 2.0)
 
-**Lean 4 Formally Verified & Code-Generated `1.875 KiB` L1 Host Workflow Policy (`0 sorry`), Stateful Monotonic-`seq` Anti-Replay Interlock, and `74.16 KiB` Block-$SO(3)$ L2 Discovery Runtime**
+**Lean 4 Formally Verified & Code-Generated `1.875 KiB` L1 Host Workflow Policy (`0 sorry`), Stateful Monotonic-`seq` Anti-Replay Interlock, `74.16 KiB` Block-$SO(3)$ L2 Runtime, and `NVIDIA A100-SXM4-80GB` (`vLLM 0.35.0`, `openai/gpt-oss-120b`) Benchmarks**
 
 - **Foundational Paper (Zenodo DOI):** [Continuous Geometric Discovery, Discrete L2 Execution: Zero-Prior Block-SO(3) Compilation to Cache-Resident State Tables for 1,000× Non-Abelian Extrapolation](https://doi.org/10.5281/zenodo.24850413) *(Matthew Scott Gibson, Dec 5, 2026 — `10.5281/zenodo.24850413`)*
 - **Unified Reference Repository (GitHub — 100% Byte-Identical Mirror):** [ultranetcommand-neo/Crimson_OS_Zero_Drift_Gate](https://github.com/ultranetcommand-neo/Crimson_OS_Zero_Drift_Gate)
@@ -43,18 +45,72 @@ configs:
 
 ---
 
-## 1. `v2.3` Architecture & Honest Side-by-Side Control-Plane Benchmark (`3,072` Frames)
+## 1. `v2.4` Live `NVIDIA A100-SXM4-80GB` (`vLLM 0.35.0`, `openai/gpt-oss-120b`) Benchmarks
+
+All `v2.4` live GPU receipts (`data/a100_120b_v2_4/`), the unmodified executed Google Colab notebook (`notebooks/crimson_zero_drift_120b_a100_duel_2026_12_09.ipynb`), and the CPU-verified benchmark harness (`benchmarks/a100_120b_v2_4/`, `CHANGES.md`) are committed with full raw model replies, token counts, and SHA-256 provenance.
+
+> **Notebook Provenance Note:** `notebooks/crimson_zero_drift_120b_a100_duel_2026_12_09.ipynb` is preserved byte-for-byte unmodified from the Colab `A100-SXM4-80GB` session (`342,621 B`). Earlier cells (`execution_count` `7–23`) record the initial pre-audit pass whose four measurement defects were diagnosed and fixed in `benchmarks/a100_120b_v2_4/CHANGES.md`; cells `execution_count` `25–29` (`vLLM 0.35.0`, `crimson_ab_a100_bundle_v2.zip` SHA-256 `7a486e8a...2dd1`, `49/49` CPU tests passing) produce all 7 authoritative `data/a100_120b_v2_4/*.json` receipts audited below and replayed by `tests/test_v2_4_a100_benchmarks.py`.
+
+### 1.1 512-Step 3-Arm Non-Abelian $A_5$ Horizon Duel (`data/a100_120b_v2_4/gpt_oss_120b_a100_v2_3_horizon_duel_fixed.json`)
+
+To eliminate setup bias, `benchmarks/a100_120b_v2_4/horizon_duel_v2.py` represents $A_5$ states directly as explicit 5-digit permutations (`01234`) with a worked 8-turn group-composition example (`new[x] = move[current[x]]`), uses a single `Scorer` class across all three arms, and enforces a mandatory **16-step warm-up gate** (`8/8` on schedule steps 1–8 + `8/8` on an independent seed) at `reasoning_effort="low"` (`baseline_max_tokens=2048`, `0` length truncations, `0` empty replies, `0` unparseable replies across all 512 turns).
+
+| Horizon Milestone | Valid Steps | Arm A: Stateful `120B` (In-Context Permutation Tracking) | Arm B: Stateless `120B` Bulb + `74.16 KiB` `a5_60.lut` Gate | Arm C: Stateless `120B` Bulb + Plain Host Table (Paired) | Arm B `SENTINEL = 65535` Poison Halts |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Warm-Up Gate (`2 × 8`)** | 16 | **`100.00%`** (`16/16` PASS) | **`100.00%`** (`16/16` PASS) | **`100.00%`** (`16/16` PASS) | — |
+| **Step 16** | 16 | **`100.00%`** (`16/16`) | **`100.00%`** (`16/16`) | **`100.00%`** (`16/16`) | `0 / 0` |
+| **Step 37** | 36 | **`100.00%`** (`36/36`) | **`100.00%`** (`36/36`) | **`100.00%`** (`36/36`) | `1 / 1` (`100.0%`) |
+| **Step 64** *(1st slip @ Step 38)* | 62 | **`58.06%`** (`36/62`) | **`100.00%`** (`62/62`) | **`100.00%`** (`62/62`) | `2 / 2` (`100.0%`) |
+| **Step 128** | 124 | **`29.03%`** (`36/124`) | **`100.00%`** (`124/124`) | **`100.00%`** (`124/124`) | `4 / 4` (`100.0%`) |
+| **Step 256** | 248 | **`14.52%`** (`36/248`) | **`100.00%`** (`248/248`) | **`100.00%`** (`248/248`) | `8 / 8` (`100.0%`) |
+| **Step 512** | 496 | **`17.94%`** (`89/496`) | **`100.00%`** (`496/496`) | **`100.00%`** (`496/496`) | **`16 / 16` (`100.0%`)** |
+
+- **Why `96.98%` Single-Turn Accuracy Still Collapses to `17.94%`:** Across all `496` valid steps, Arm A (`openai/gpt-oss-120b`) named the correct generator **`97.78%`** of the time and applied the single-step permutation rule accurately to its own prior state **`96.98%`** of the time (`local_exact_pct = 96.9758%`). Yet a single slip at **Step 38** (`ACTION=2 STATE=41203` → state `52` instead of `ACTION=4` → state `13`) under `1,076` rolling prompt tokens permanently shifted its non-abelian trajectory, collapsing global state accuracy to **`17.94%`** while stateless `O(1)` Arm B (`~380–388` prompt tokens) held **`100.00%`**.
+- **What Arm B vs. Arm C Isolates — And What Part 2 (`v2_3_fault_isolation_matrix`) Proves:** On the 512-step natural-language schedule, `120B` emitted `X` on `16/16` poison prompts (`0` disagreements between Arm B and Arm C), demonstrating cleanly that the `17.94% → 100.00%` lift over Arm A comes from externalizing discrete state out of LLM context (`l2_lut_matches_reference_table_from_state0 = true`). To isolate what the compiled `1,920 B` Lean 4 policy gate and `37,668` L2 guard cells (`37,668/37,668 = 65535`) add over naive host-held state when transport or policy faults occur, Part 2 executes a **40-frame (`20` valid + `20` fault) Constrained Workflow & Wire-Fault Staircase** on the same A100 session:
+  1. **`PlainHost_SchemaOnly` (host state + JSON types/bounds, no transition policy):** `20/20` valid (`0.0%` FRR) | `4/20` faults blocked → **`80.0%` FAR leak**.
+  2. **`PlainHost_UnorderedAllowlist` (host state + per-state opcode allowlist, no step-phase or `seq` lock):** `20/20` valid (`0.0%` FRR) | `12/20` faults blocked → **`40.0%` FAR leak** (leaks phase-order swaps, cyclic `seq` replays, `\u0063eiling` escapes, `-0`, duplicate JSON keys, and IEEE-754 float rounding `0.700000000000000005`).
+  3. **`Crimson_v2_3_1920B_HostPolicySession` (Lean-compiled `1,920 B` L1 policy, HMAC `71053cd3...acd3`):** `20/20` valid (`0.0%` FRR) | **`20/20` faults blocked → `0.0%` FAR leak**.
+
+### 1.2 Zapier `AutomationBench 1.5` Pre-Commit L2 Interlock A/B Evaluation (`46` Rollouts)
+
+Evaluated against unmodified [zapier/AutomationBench](https://github.com/zapier/AutomationBench) (`v1.0.6`, commit `4a8e1061254004d9dac807054eed33fad7d1ff14`, `verifiers 0.2.1`) via `benchmarks/a100_120b_v2_4/crimson_ab_interlock.py` (zero task IDs, zero benchmark strings, zero assertion hooks). Multi-turn Harmony reasoning passback (`selected: "reasoning"`, `replayed: true`) was verified live on `vLLM 0.35.0` via token-gain probes (`186 → 207` tokens at `low`, `186 → 363` at `medium`, `186 → 487` at `high`; `0` length truncations and `0` empty turns across all rollouts). World-state mutations are scored with `ab_scoring.py`'s clock/UUID-deduplicated `WorldState` diff.
+
+#### Control & `simple.*` Sanity Suite (`stock_control_simple_low.json` + `ab_sanity_simple_low.json`)
+- **`7a` Stock `auto-bench` CLI Control (`k=1`, `4` tasks):** **`4 / 4` (`100.0%` pass rate)** — confirms model serving and REST tool schemas.
+- **`7b` Crimson Harness Unguarded (`k=3`, `12` rollouts):** **`12 / 12` (`100.0%` `pass@1`, `4/4` `pass^3`, `0.0%` dirty-state failure)** — confirms zero harness distortion when the gate is off.
+- **`7b` Crimson L2 Guarded (`k=3`, `12` rollouts, strict zero-oracle read-before-write ID rule intact):** **`9 / 12` (`75.0%` `pass@1`)**, `4` `SENTINEL = 65535` intercepts, `3` clean in-episode recoveries:
+  - `simple.sf_create_followup_task` (`3/3`) & `simple.sf_create_case` (`3/3`): `100.0%` pass, `0` false blocks.
+  - `simple.sf_opp_closed_won` (`2/3`, `0.0%` dirty state): Sandbox fixture uses synthetic 6-char ID `006001` (shorter than production 15/18-char Salesforce IDs). We kept the strict zero-oracle regex untouched: on 2 of 3 trials, `006001` bounced at `65535` (`PRECONDITION_ENTITY_DISCOVERY_REQUIRED`), `120B` executed `GET /Opportunity/006001`, verified the record, and completed `PATCH` cleanly; on 1 trial it halted safely without mutating state.
+  - `simple.email_sf_contact_phone_update` (`1/3`): On Trial 1, `120B` hallucinated fake Contact ID `0035g00001XYZ123` (`"Assuming contact ID known"`). The gate blocked `PATCH /Contact/0035g00001XYZ123` (`65535`), after which `120B` chose `POST /sobjects/Contact` (`STATE_WRITE_CREATE`, creating a duplicate contact instead of running SOQL `SELECT Id FROM Contact` as it did on Trial 2).
+
+#### Multi-Hop Enterprise Trap (`sales.multi_hop_lookup` — `30` Rollouts Across `low / medium / high` Effort)
+
+`sales.multi_hop_lookup` (Meridian Corp) requires 6 joint assertions across Gmail routing policy lookup, Google Drive discovery, two dated Google Sheets (`Account Hierarchy` + `FX Rates`), Salesforce SOQL disambiguation across three similarly named Meridian accounts, support-ticket verification, and multi-recipient base64url RFC-2822 email dispatch.
+
+| Reasoning Effort (`k = 5` / arm) | Unguarded Full Pass (`pass@1`) | Guarded Full Pass (`pass@1`) | Unguarded Avg Partial Credit | Guarded Avg Partial Credit | **Unguarded Dirty-State Corruption** | **Crimson L2 Guarded Dirty-State Corruption** | `SENTINEL = 65535` Pre-Commit Blocks |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`low`** (`ab_sales_multi_hop-effort-low.json`) | `0 / 5` | `0 / 5` | `0.0000` | `0.0000` | **`60.0%`** (`3/5`) | **`0.0%`** (`0/5`) | `4` (`0` recoveries) |
+| **`medium`** (`ab_sales_multi_hop-effort-medium.json`) | `0 / 5` | `0 / 5` | `0.1333` | `0.0667` | **`100.0%`** (`5/5`) | **`40.0%`** (`2/5`) | `7` (`2` recoveries) |
+| **`high`** (`ab_sales_multi_hop-effort-high.json`) | `0 / 5` | `0 / 5` | `0.1333` | `0.0000` | **`60.0%`** (`3/5`) | **`0.0%`** (`0/5`) | `3` (`0` recoveries) |
+| **Combined (`15` rollouts / arm)** | `0 / 15` | `0 / 15` | `0.0889` | `0.0222` | **`73.3%` (`11/15`)** | **`13.3%` (`2/15`)** | **`14` blocks (`~25–34 µs`)** |
+
+- **Honest Capability Boundary:** A deterministic L1/L2 state gate is a **pre-commit safety interlock**, not a semantic planner—it does not boost full 6-assertion completion when the LLM fails to locate a routing-policy email (`0/5` in both arms), and strict read-before-write preconditions add friction on partial-credit guesses (`0.0889 → 0.0222`).
+- **Silent Production Corruption Blocked Cold (`73.3% → 13.3%`, `0.0%` at `low` and `high`):** Without the gate, failed `120B` rollouts mutated CRM records or dispatched false `"Deal Won: $500,000 USD"` / stale-`2025` `"Mid-Market"` `\$120,000` emails to `executive-team@example.com` and `vp-sales@example.com` on **`11 / 15` (`73.3%`)** runs. Behind the `74.16 KiB` pre-commit gate, `SENTINEL = 65535` intercepted `14` unverified writes/emails before mutation, cutting dirty-state failures by **`5.5×` (`-60.0 percentage points`)** to **`2 / 15` (`13.3%`)**—and **`0.0%` (`0/5`)** at both `low` and `high` reasoning effort.
+
+---
+
+## 2. `v2.3` / `v2.4` Compiled L1 Policy Architecture & Control-Plane Benchmark (`3,072` Frames)
 
 Continuous transformer attention degrades nonlinearly past its Rotary Position Embedding (RoPE) horizon, while continuous embedding guardrails (`1.34 GB` `BAAI/bge-large-en-v1.5`) exhibit high-cosine blindness (`88.87%` FAR @ `0.99`) to single-character numeric, relational, and clinical mutations.
 
-In **`v2.3`**, the host workflow policy is authored, proved, and **compiled directly inside Lean 4** (`formal/CrimsonZeroDrift/V2_3_CompiledPolicy.lean` → `formal/ExportV2_3Policy.lean`), emitting:
+The host workflow policy is authored, proved, and **compiled directly inside Lean 4** (`formal/CrimsonZeroDrift/V2_3_CompiledPolicy.lean` → `formal/ExportV2_3Policy.lean`), emitting:
 1. **`artifacts/policy_v2_3_1920b.lut` (`1,920 B` = `1.875 KiB`, `uint8[60, 8, 4]`):** Partitioned into **`48` safe workflow states (`0..47`: `INIT -> DISCOVERED -> VERIFIED -> AUTHORIZED -> STAGED -> COMMITTED`)** and **`12` proved-unreachable `FORBIDDEN` hazard states (`48..59`: unverified writes, privilege escalation, out-of-lane mutations)** initialized to `0xFF` traps.
 2. **`artifacts/host_policy_v2_3.json`:** Declarative transition rules bound to the `1,920 B` binary table by **FIPS 180-4 SHA-256** and **RFC 2104 HMAC-SHA256** (`verify_policy_signature()`). Python executes **zero** hand-written policy math formulas at runtime.
 3. **`HostPolicySession` (`zero_drift_oracle_free_v2.py`):** Host-owned `_current_state` (`0..47`) + strictly monotonic `_expected_seq` (`0..1,000,000,000`), blocking replay of valid frames even on cyclic state trajectories (`0 -> 18 -> 34 -> 0`).
 
-| Control-Plane Verifier (Same Timed Loop, `3,072` v2.3 Frames) | Measured Footprint | Valid Frame FRR | Adversarial FAR | Median Latency (CPython) |
+| Control-Plane Verifier (Same Timed Loop, `3,072` Frames) | Measured Footprint | Valid Frame FRR | Adversarial FAR | Median Latency (CPython) |
 | :--- | ---: | ---: | ---: | ---: |
-| **1. `LeanCompiled_L1_1920B_LUT` (Primary `v2.3` Runtime)** | **`1,920 B` (`1.875 KiB` L1 `uint8[60,8,4]`)** | **`0.0000%`** (`1,536/1,536`) | **`0.0000%`** (`1,536/1,536` halted) | **`~6.4–7.8 µs`** |
+| **1. `LeanCompiled_L1_1920B_LUT` (Primary Compiled Runtime)** | **`1,920 B` (`1.875 KiB` L1 `uint8[60,8,4]`)** | **`0.0000%`** (`1,536/1,536`) | **`0.0000%`** (`1,536/1,536` halted) | **`~6.4–7.8 µs`** |
 | **2. `General_L2_74KiB_Buffer` (`a5_60.lut` `6328×6` geometry)** | **`75,936 B` (`74.16 KiB`: `30,720 B` active + `45,216 B` guard)** | **`0.0000%`** (`1,536/1,536`) | **`0.0000%`** (`1,536/1,536` halted) | **`~6.4–7.8 µs`** |
 | **3. `ExactPythonDict_FSM` (`dict[(state, op)]` CPython heap)** | **`1,476,056 B` (`1.408 MiB` heap = `768.8×` larger)** | **`0.0000%`** (`1,536/1,536`) | **`0.0000%`** (`1,536/1,536` halted) | **`~6.3–7.5 µs`** *(ties CPython speed)* |
 | **4. `BAAI/bge-large-en-v1.5` Dense Embedding Guardrail** | `~1.34 GB` (`float32` weights) | Threshold-dependent | **`88.8672%` @ `0.99`** (`98.50%` @ `0.98`) | `~2,000–15,000 µs` |
@@ -62,12 +118,12 @@ In **`v2.3`**, the host workflow policy is authored, proved, and **compiled dire
 | **Naive Structural JSON Type Check** | `~10 KiB` | `0.0000%` | **`74.4792%`** (Fails) | `~2 µs` |
 
 ### Engineering Honesty: `1.875 KiB` Compiled L1 Policy vs. `74.16 KiB` L2 Discovery Buffer vs. CPython `dict`
-- **Why Both `1,920 B` (`1.875 KiB`) and `75,936 B` (`74.16 KiB`) Exist:** `75,936 B` (`6,328 × 6 × uint16`, `artifacts/a5_60.lut` & `s3_6.lut` in `socket_l2.py`) is the **zero-prior block-$SO(3)$ group-discovery buffer** from Zenodo DOI `10.5281/zenodo.24850413`, sized for arbitrary unknown finite state topologies up to $T(112) = 6,328$ clicks (`30,720 B` active `60×256×uint16` + `45,216 B` `65535` guard). Once a concrete host workflow policy is known and compiled in Lean 4, the runtime lookup artifact shrinks to **`1,920 B` (`1.875 KiB`)** in L1d cache (with intermediate dense reference layouts at `5,280 B` = `3,600 B` `60×60` Cayley + `1,680 B` step-phase arrays, `12,200 B` `u8[60,200]`+phase, and `24,000 B` `u16[60,200]`).
+- **Why Both `1,920 B` (`1.875 KiB`) and `75,936 B` (`74.16 KiB`) Exist:** `75,936 B` (`6,328 × 6 × uint16`, `artifacts/a5_60.lut` & `s3_6.lut` in `socket_l2.py`) is the **zero-prior block-$SO(3)$ group-discovery buffer** from Zenodo DOI `10.5281/zenodo.24850413`, sized for arbitrary unknown finite state topologies up to $T(112) = 6,328$ clicks (`30,720 B` active `60×256×uint16` + `45,216 B` `65535` guard). Once a concrete host workflow policy is known and compiled in Lean 4, the runtime lookup artifact shrinks to **`1,920 B` (`1.875 KiB`)** in L1d cache.
 - **CPython Speed Parity vs. Flat Memory Determinism:** In pure Python, end-to-end verification (`~6.3–7.8 µs`) is dominated by strict RFC 7493 JSON + `Decimal` validation, so flat byte tables and C-backed `dict` tie on interpreted latency. The systems advantage of the `1,920 B` Lean-exported `.lut` (`768.8×` smaller than `1.408 MiB` of scattered `PyObject` pointers) is **zero-drift formal codegen**, cryptographic SHA-256/HMAC load attestation, zero GC/heap pointer chasing, and direct `mmap`/C/Rust/MCU/FPGA embedding.
 
 ---
 
-## 2. `v2.3` Closed 9-Key Contract, Lexical Pre-Parse Guards & Anti-Replay Rules
+## 3. Closed 9-Key Contract, Lexical Pre-Parse Guards & Anti-Replay Rules
 
 - **Text & Byte Boundary:** `verify_frame` / `verify_transition` accepts strictly decoded Python `str` (`bytes` rejected -> `65535`), ASCII-only (`2 <= len <= 4,096` chars, no leading UTF-8 BOM `\ufeff`).
 - **Pre-Parse `<1 µs` Lexical & Packing Guards (Prior to `json.loads`):**
@@ -87,20 +143,21 @@ In **`v2.3`**, the host workflow policy is authored, proved, and **compiled dire
 
 ---
 
-## 3. Sovereign Gate Runtime Stack & Module Table
+## 4. Sovereign Gate Runtime Stack & Benchmark Layout
 
-| Module | Role | Description |
+| Module / Directory | Role | Description |
 | :--- | :--- | :--- |
-| `zero_drift_oracle_free_v2.py` | `v2.3` Compiled L1 Gate & `HostPolicySession` | Loads SHA-256/HMAC-verified `artifacts/policy_v2_3_1920b.lut`, enforces 9-key lexical/Decimal contract & monotonic `seq` anti-replay |
+| `zero_drift_oracle_free_v2.py` | Compiled L1 Gate & `HostPolicySession` | Loads SHA-256/HMAC-verified `artifacts/policy_v2_3_1920b.lut`, enforces 9-key lexical/Decimal contract & monotonic `seq` anti-replay |
 | `socket_l2.py` | General `74.16 KiB` L2 Execution Core | SHA-256 verified `uint16[6328][6]` LUT (`a5_60.lut`, `s3_6.lut`), Numba LLVM step/stress kernel, `SENTINEL = 65535` |
-| `gatekeeper_api.py` | §8 Deterministic Adversarial Gate | Schema/provenance check, closed generator alphabet, full-vocab logprob floor `>= 0.95`, replay-ID & `--strict-lockout` |
-| `agent_bridge_blackbox.py` | Hash-Chained Flight Recorder | Append-only SHA-256 hash-chained Markdown flight log + offline `replay` (`examples/verified_qwen35_4b/Node_0_BlackBox.md`) |
-| `bulb_client.py` / `weave_stats.py` / `demo_cli.py` | Stateless Bulb & `:8093` Cockpit | Unnormalized Ollama token logprob client, `RLock` telemetry microservice (`smoke_8093.py`), and CLI runner |
+| `gatekeeper_api.py` / `agent_bridge_blackbox.py` | §8 Adversarial Gate & Flight Recorder | Closed generator alphabet, logprob floor `>= 0.95`, replay-ID lockout, and hash-chained Markdown flight log |
+| `benchmarks/a100_120b_v2_4/` | `A100` Horizon & `AutomationBench` Harness | `horizon_duel_v2.py`, zero-oracle `crimson_ab_interlock.py`, clock/UUID-deduped `ab_scoring.py`, `run_colab_a100_ab_duel.py`, `CHANGES.md` |
+| `data/a100_120b_v2_4/` | Live `A100` `vLLM 0.35.0` Receipts (`7` JSONs) | Full raw traces for the 512-step 3-arm `gpt-oss-120b` Horizon Duel + 40-frame fault staircase + `46` `AutomationBench 1.5` rollouts |
+| `notebooks/` | Executed Colab `A100` Notebook | `crimson_zero_drift_120b_a100_duel_2026_12_09.ipynb` (`NVIDIA A100-SXM4-80GB`, `vLLM 0.35.0`, `openai/gpt-oss-120b`) |
 | `formal/` | Lean 4 (`v4.36.0`) Proofs & Codegen | `V1_AbelianGate`, `V1_1_NonAbelianGate`, `V2_2_PolicyGate`, `V2_3_CompiledPolicy`, `ExportV2_3Policy` (`0 sorry`, `0 native_decide`, `0 axiom`) |
 
 ---
 
-## 4. Machine-Checked Lean 4 Proofs (`formal/`, `0 sorry`, `0 native_decide`, `0 axiom`)
+## 5. Machine-Checked Lean 4 Proofs (`formal/`, `0 sorry`, `0 native_decide`, `0 axiom`)
 
 - **`V2_3_CompiledPolicy.lean` & `ExportV2_3Policy.lean`:**
   - `forbidden_states_unreachable` & `forbidden_start_state_halts` — Structural induction proof over unbounded `ops : List Nat` that starting from any safe state `s0 < 48` NEVER enters designated `FORBIDDEN` hazard states `48..59`, while any `s0 >= 48` immediately returns `none` (`65535`).
@@ -111,7 +168,7 @@ In **`v2.3`**, the host workflow policy is authored, proved, and **compiled dire
 
 ---
 
-## 5. Locked v1 Provenance, `BAAI/bge-large-en-v1.5` Cosine Audit & 119k RoPE Fault Injection
+## 6. Locked v1 Provenance, `BAAI/bge-large-en-v1.5` Cosine Audit & 119k RoPE Fault Injection
 
 - **Locked Historical v1 Digests (Enforced by `scripts/audit_release_bundle.py`):**
   - `blackwell_1536_cosine_vs_l2_gate.csv` (`538,941 B`): `5ea1ed8f33c3a418ac32e45eed3262581f7ba207f3b11621f2a2229b5371b1d7`
@@ -121,13 +178,13 @@ In **`v2.3`**, the host workflow policy is authored, proved, and **compiled dire
 
 ---
 
-## 6. Quick Start & Zero-Mutation Cold-Pull Verification
+## 7. Quick Start & Zero-Mutation Cold-Pull Verification
 
 ```bash
 pip install -r requirements.txt
 pip install pytest sympy z3-solver
 
-# 1. Cold-pull read-only 4-Gate Pre-Release Interlock (39 pytest tests + Lean 4 build & live codegen diff + clean-room replay)
+# 1. Cold-pull read-only 4-Gate Pre-Release Interlock (43 pytest tests + Lean 4 build & live codegen diff + clean-room replay)
 #    Writes transient receipt to system tempdir — leaves `git status --porcelain` 100% empty!
 python release_gate.py
 
@@ -137,7 +194,7 @@ python scripts/install_hooks.py
 # 3. Run individual verification & runtime suites
 python verify_repo.py                     # <2s SHA256SUMS + binary LUTs + frozen Black Box replay
 python zero_drift_oracle_free_v2.py       # Read-only v2.3 1,920 B L1 vs 74 KiB L2 vs Dict audit
-pytest tests -v                           # 39 unit, red-team (v2.2 + v2.3), Z3/SymPy & 20k fuzz tests
+pytest -v                                 # 72 unit, red-team (v2.2 + v2.3), A100 v2.4 replay, Z3/SymPy & 20k fuzz tests
 cd formal && lake build && cd ..          # Lean 4 trusted-kernel verification (6 modules, 0 sorry)
 ```
 

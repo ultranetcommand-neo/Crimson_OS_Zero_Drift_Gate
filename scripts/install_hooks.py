@@ -13,12 +13,14 @@ PRE_PUSH_HOOK = """#!/bin/sh
 set -e
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 echo "[Crimson OS Interlock] Running 4-Gate Pre-Release Interlock (read-only verification) before git push..."
-if command -v python >/dev/null 2>&1; then
+if command -v python >/dev/null 2>&1 && python -c "import numpy, pytest" >/dev/null 2>&1; then
   python "$REPO_ROOT/release_gate.py"
-elif command -v python3 >/dev/null 2>&1; then
+elif command -v python3 >/dev/null 2>&1 && python3 -c "import numpy, pytest" >/dev/null 2>&1; then
   python3 "$REPO_ROOT/release_gate.py"
+elif command -v py >/dev/null 2>&1 && py -3.12 -c "import numpy, pytest" >/dev/null 2>&1; then
+  py -3.12 "$REPO_ROOT/release_gate.py"
 else
-  echo "FATAL: Python interpreter not found for release_gate.py" >&2
+  echo "FATAL: Python interpreter with numpy + pytest not found for release_gate.py" >&2
   exit 1
 fi
 """

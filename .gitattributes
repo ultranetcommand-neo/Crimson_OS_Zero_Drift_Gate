@@ -4,3 +4,4 @@
 *.svg text eol=lf -filter -diff -merge
 *.csv text eol=lf -filter -diff -merge
 *.json text eol=lf -filter -diff -merge
+*.ipynb text eol=lf -filter -diff -merge
