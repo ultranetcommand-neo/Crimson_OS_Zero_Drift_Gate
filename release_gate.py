@@ -2,7 +2,7 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Unified Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.4.1 Zero-Mutation Cold-Pull).
+Unified Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.5.0 Zero-Mutation Cold-Pull).
 
 Identical across BOTH `Crimson_OS_Zero_Drift_Gate` (GitHub) and `crimson-os-zero-drift-l2-gate`
 (Hugging Face):
@@ -144,7 +144,7 @@ def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
     binary_lut_audit = run_lut_audit()
     summary_line = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "passed"
     print(
-        f"      PASS ({elapsed_ms:.0f} ms) — {summary_line} (gated tests/ suite; bare-clone repo pytest = 73, +20 AB tests require verifiers)."
+        f"      PASS ({elapsed_ms:.0f} ms) — {summary_line} (gated tests/ suite; bare-clone repo pytest = 79, +20 AB tests require verifiers)."
     )
     return {
         "status": "PASS",
@@ -245,10 +245,34 @@ def run_gate_3_cleanroom(
                 text=True,
                 check=True,
             )
+        if refresh_manifest or not (root / "calibration" / "calibration_receipt.json").exists():
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(root / "benchmarks" / "v2_5_calibrated" / "run_calibration.py"),
+                    "--write-receipt",
+                    "--quiet",
+                ],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
         refresh_repo_sha256sums(root)
     else:
         subprocess.run(
             [sys.executable, str(root / "zero_drift_oracle_free_v2.py")],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                str(root / "benchmarks" / "v2_5_calibrated" / "run_calibration.py"),
+                "--quiet",
+            ],
             cwd=str(root),
             capture_output=True,
             text=True,
@@ -294,15 +318,35 @@ def build_gate_4_receipt(
         raise AssertionError("Gate 4 interlock blocked: Post-gate SHA256SUMS count mismatch")
 
     oracle_v2_3_data = json.loads((root / "oracle_free_v2_manifest.json").read_text(encoding="utf-8"))
+    cal_v2_5_data = json.loads((root / "calibration" / "calibration_receipt.json").read_text(encoding="utf-8"))
+    g_cal = cal_v2_5_data.get("pre_commit_gate_score") or {}
+    o_cal = cal_v2_5_data.get("separate_output_check_score") or {}
+    if (
+        cal_v2_5_data.get("overall_verdict") != "PASS"
+        or g_cal.get("false_positives") != 0
+        or g_cal.get("false_negatives") != 0
+        or g_cal.get("reason_code_mismatches") != 0
+        or o_cal.get("false_positives") != 0
+        or o_cal.get("false_negatives") != 0
+    ):
+        raise AssertionError("Gate 4 interlock blocked: v2.5 pre-hashed calibration suite did not achieve 0 FP / 0 FN")
 
     receipt = {
         "preflight_timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "release_version": "2.4.1",
+        "release_version": "2.5.0",
         "overall_interlock_verdict": "GO_FOR_RELEASE",
         "post_gate_sha256_files_reverified": reverified_count,
         "gate_1_symbolic_and_fuzz": g1,
         "gate_2_lean4_formal_kernel": g2,
         "gate_3_cleanroom_and_provenance": g3,
+        "v2_5_blind_calibration_summary": {
+            "overall_verdict": cal_v2_5_data["overall_verdict"],
+            "answer_key_sha256": cal_v2_5_data["answer_key_sha256"],
+            "cases_passed": cal_v2_5_data["cases_passed"],
+            "cases_total": cal_v2_5_data["cases_total"],
+            "pre_commit_gate_score": g_cal,
+            "separate_output_check_score": o_cal,
+        },
         "oracle_free_v2_3_benchmark": oracle_v2_3_data,
     }
     out_path = (
@@ -319,7 +363,7 @@ def build_gate_4_receipt(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Unified Crimson OS v2.4.1 4-Gate Pre-Release Interlock.")
+    parser = argparse.ArgumentParser(description="Run Unified Crimson OS v2.5.0 4-Gate Pre-Release Interlock.")
     parser.add_argument(
         "--refresh-hashes",
         action="store_true",
