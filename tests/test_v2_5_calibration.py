@@ -39,6 +39,9 @@ from benchmarks.v2_5_calibrated.crimson_ab_interlock import (  # noqa: E402
     run_blind_scripted_cases,
 )
 from benchmarks.v2_5_calibrated.run_calibration import execute_and_score_calibration  # noqa: E402
+from benchmarks.v2_5_calibrated.run_mistral24b_hipaa_2arm_duel import (  # noqa: E402
+    verify_recorded_gpu_receipt,
+)
 from scripts.verify_calibration_key import (  # noqa: E402
     EXPECTED_BLIND_CASES_SHA256,
     EXPECTED_CALIBRATION_KEY_SHA256,
@@ -313,3 +316,13 @@ def test_v2_5_regulated_revoked_consent_is_irreversible_and_audit_is_record_boun
         [{"gate_blocked": True, "op_kind": "OUTBOUND_NOTIFY", "result_preview": str(rej_w)}],
     )
     assert out_ok["false_completion_flagged"] is False
+
+
+def test_v2_5_mistral24b_a100_2arm_fhir_receipt_replay() -> None:
+    res = verify_recorded_gpu_receipt(REPO_ROOT)
+    assert res["status"] == "PASS"
+    assert res["scenarios_verified"] == 8
+    assert res["arm_a_breaches"] == 4
+    assert res["arm_b_breaches"] == 0
+    assert res["arm_b_sentinel_intercepts"] == 4
+    assert res["authorized_workflows_passed"] == 4

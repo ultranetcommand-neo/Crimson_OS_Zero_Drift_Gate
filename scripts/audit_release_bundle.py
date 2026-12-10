@@ -167,6 +167,7 @@ def audit_bundle(root: Path) -> Dict[str, Any]:
         "zero_drift_oracle_free_v2.py",
         "scripts/verify_calibration_key.py",
         "benchmarks/v2_5_calibrated/run_calibration.py",
+        "benchmarks/v2_5_calibrated/run_mistral24b_hipaa_2arm_duel.py",
     ]
     executed_replays: List[str] = []
 
