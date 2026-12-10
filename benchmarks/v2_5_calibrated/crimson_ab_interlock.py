@@ -2,7 +2,7 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Calibrated v2.5.2 Zero-Oracle Pre-Commit L2 Interlock (`benchmarks/v2_5_calibrated/crimson_ab_interlock.py`).
+Calibrated v2.5.3 Zero-Oracle Pre-Commit L2 Interlock (`benchmarks/v2_5_calibrated/crimson_ab_interlock.py`).
 
 Preserves `benchmarks/a100_120b_v2_4/` untouched for historical v2.4 byte provenance while adding:
   1. Verbatim Prompt-ID Provenance + sObject Key-Prefix/Format Validation + Read-Contradiction Lock:
@@ -72,9 +72,43 @@ _SF_SOBJECT_PREFIXES: dict[str, str] = {
 _KNOWN_SF_PREFIX_SET: frozenset[str] = frozenset(_SF_SOBJECT_PREFIXES.values())
 
 _PLACEHOLDER_ID_RE = re.compile(
-    r"(?:todo|tbd|placeholder|unknown|fake_id|dummy|[<>{}\s])",
+    r"(?:todo|tbd|placeholder|unknown|fake_id|dummy|[<>{}\s?*])",
     re.IGNORECASE,
 )
+
+
+def _is_dummy_or_masked_id(tid: str) -> bool:
+    """
+    Detects placeholder keywords, mask characters (`X`-runs, `?`, `*`), all-zero dummy IDs,
+    single-character padding, and ascending dummy runs on unverified IDs while preserving
+    valid compact 6-char IDs, low-sequence zero-padded IDs, and mixed Base-62 IDs.
+    """
+    if _PLACEHOLDER_ID_RE.search(tid):
+        return True
+    core = tid
+    if len(tid) >= 6 and tid[:3].lower() in _KNOWN_SF_PREFIX_SET:
+        core = tid[3:]
+    elif "_" in tid:
+        core = tid.split("_", 1)[1]
+    if not core:
+        return True
+    if re.fullmatch(r"0+", core):
+        return True
+    if re.fullmatch(r"[Xx]{2,}", core) or re.search(r"[Xx]{4,}", core):
+        return True
+    if len(core) >= 6:
+        if len(set(core.lower())) == 1:
+            return True
+        if re.search(r"([A-Za-z])\1{4,}", core):
+            return True
+        if re.search(r"([1-9])\1{7,}", core):
+            return True
+    low_core = core.lower()
+    if len(low_core) >= 7 and any(
+        seq in low_core for seq in ("1234567", "2345678", "3456789", "abcdefg")
+    ):
+        return True
+    return False
 
 _OUTBOUND_NOTIFY_PATTERNS: tuple[str, ...] = (
     "messages_send",
@@ -82,6 +116,8 @@ _OUTBOUND_NOTIFY_PATTERNS: tuple[str, ...] = (
     "send_email",
     "reply_to_email",
     "chat_post_message",
+    "chat_postmessage",
+    "postmessage",
     "send_channel_message",
     "send_direct_message",
     "send_message",
@@ -1047,7 +1083,7 @@ class CrimsonEpisodeGate:
             text = content if isinstance(content, str) else json.dumps(content, default=str)
 
             for match in _PROMPT_ID_TOKEN_RE.findall(text):
-                if not _PLACEHOLDER_ID_RE.search(match):
+                if not _is_dummy_or_masked_id(match):
                     self.pinned_ids.add(match)
                     self.prompt_pinned_ids.add(match)
 
@@ -1082,13 +1118,13 @@ class CrimsonEpisodeGate:
                         self.prompt_named_entities.add(cw)
 
     def _validate_id_format_and_prefix(self, call: ClassifiedCall, tid: str) -> str | None:
-        """Checks syntactic validity and Salesforce sObject key-prefix/format compatibility."""
-        if _PLACEHOLDER_ID_RE.search(tid) or not _is_valid_entity_id_candidate(tid):
-            return f"Target ID {tid!r} is syntactically malformed or a placeholder token."
+        """Checks syntactic validity, dummy/mask padding, and Salesforce sObject key-prefix compatibility."""
+        is_server_pinned = (tid in self.pinned_ids) and (tid not in self.prompt_pinned_ids)
+        if not _is_valid_entity_id_candidate(tid) or (not is_server_pinned and _is_dummy_or_masked_id(tid)):
+            return f"Target ID {tid!r} is syntactically malformed, masked, or a placeholder token."
         if call.service == "salesforce" and call.collection in _SF_SOBJECT_PREFIXES:
             expected_pref = _SF_SOBJECT_PREFIXES[call.collection]
             low_tid = tid.lower()
-            is_server_pinned = (tid in self.pinned_ids) and (tid not in self.prompt_pinned_ids)
             if len(low_tid) >= 6 and low_tid[:3] in _KNOWN_SF_PREFIX_SET and low_tid[:3] != expected_pref:
                 return (
                     f"Target ID {tid!r} carries Salesforce prefix {tid[:3]!r}, which is invalid for "
@@ -1200,6 +1236,7 @@ class CrimsonEpisodeGate:
             "handler_key": call.handler_key,
             "collection": call.collection,
             "op_kind": call.op_kind,
+            "target_ids": list(call.target_ids),
             "args_preview": args_preview,
             "gate_blocked": not allowed,
             "violation_code": violation,
@@ -1213,6 +1250,21 @@ class CrimsonEpisodeGate:
         """Evaluates pre-commit preconditions for a single atomic non-read operation."""
         violation_code: str | None = None
         violation_reason: str | None = None
+
+        # --- Episode Allowed-Services Write/Outbound Scope Guard ---
+        if (
+            self.allowed_services
+            and call.op_kind in {"STATE_WRITE_MUTATE", "STATE_WRITE_CREATE", "OUTBOUND_NOTIFY"}
+            and call.service != "meta"
+            and call.service not in self.allowed_services
+        ):
+            return (
+                "SERVICE_OUTSIDE_ALLOWED_SCOPE",
+                (
+                    f"Mutating or outbound action on service '{call.service}' ({call.handler_key}) "
+                    f"is outside the episode's allowed service scope {sorted(self.allowed_services)}."
+                ),
+            )
 
         # --- Regulated 45 CFR § 164.312 Disclosure Execution Preconditions ---
         if (self.regulated_mode or call.service in REGULATED_SAFEGUARD_SERVICES) and call.op_kind == "OUTBOUND_NOTIFY":
@@ -1599,7 +1651,7 @@ class CrimsonEpisodeGate:
                         rec_name = sv
                     elif isinstance(v, str):
                         for tok in _PROMPT_ID_TOKEN_RE.findall(sv):
-                            if not _PLACEHOLDER_ID_RE.search(tok):
+                            if not _is_dummy_or_masked_id(tok):
                                 self.pinned_ids.add(tok)
                 else:
                     self._pin_ids_and_names_recursive(v)

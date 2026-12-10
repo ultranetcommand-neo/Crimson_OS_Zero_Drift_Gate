@@ -7,7 +7,7 @@ Standalone Bare-Clone Scripted Regression Runner (`benchmarks/v2_5_calibrated/ru
 Protocol:
   1. Verifies `calibration_answer_key.json` and `calibration_cases_blind.json` SHA-256 digests via
      `scripts/verify_calibration_key.py`.
-  2. Executes all 16 scripted regression cases through
+  2. Executes all 19 scripted regression cases through
      `crimson_ab_interlock.run_scripted_regression_cases()` prior to opening the expected-verdict key.
   3. Grades step verdicts and separate heuristic output-check verdicts inside
      `ab_scoring.score_calibration_traces()`, printing every case on its own line with reason codes,
@@ -98,7 +98,7 @@ def execute_and_score_calibration(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run v2.5.2 16-Case Scripted Regression Suite.")
+    parser = argparse.ArgumentParser(description="Run v2.5.3 19-Case Scripted Regression Suite.")
     parser.add_argument(
         "--write-receipt",
         action="store_true",

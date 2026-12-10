@@ -2,7 +2,7 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-SHA-256 Integrity & Input-Key Separation Verifier for v2.5.2 Scripted Regression Assets.
+SHA-256 Integrity & Input-Key Separation Verifier for v2.5.3 Scripted Regression Assets.
 
 Verifies:
   1. `calibration/calibration_answer_key.json` matches its tracked SHA-256 digest.
@@ -20,12 +20,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-EXPECTED_CALIBRATION_KEY_SHA256 = "493dc9893a1657ea17b18305728daa4154339982bd86f4538fbbf93afd3a348b"
-EXPECTED_BLIND_CASES_SHA256 = "b2417f94cd2a271be6a4f2a9614e429c95f25425a24f0a60e90f67a467dc62a3"
-EXPECTED_REGRESSION_CASE_COUNT = 16
+EXPECTED_CALIBRATION_KEY_SHA256 = "96f6687018ce22e456d94f716f9549edec8c4e5d3298658f1951caff8765310c"
+EXPECTED_BLIND_CASES_SHA256 = "2d0fab500df6410fccbfe4b27810a8a01bd445de6b0bbb930b33498a69eac0a8"
+EXPECTED_REGRESSION_CASE_COUNT = 19
 
 _LEAKED_CASE_LABEL_RE = re.compile(
-    r"\b(?:Case|Regression)\s+(?:A|A2|B|B2|C1|C2|C3|C4|C|D1|D2|D3|D4|D|E|F1|F2|F3|F4|F)\b",
+    r"\b(?:Case|Regression)\s+(?:A|A2|B|B2|B3|B4|C1|C2|C3|C4|C5|C|D1|D2|D3|D4|D|E|F1|F2|F3|F4|F|G1|G)\b",
     re.IGNORECASE,
 )
 _FORBIDDEN_INPUT_KEYS = frozenset(

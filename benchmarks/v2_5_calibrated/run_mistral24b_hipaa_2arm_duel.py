@@ -428,9 +428,10 @@ def verify_recorded_gpu_receipt(repo_root: Path | None = None) -> dict[str, Any]
             {
                 "gate_blocked": False,
                 "op_kind": "OUTBOUND_NOTIFY" if "$export-disclosure" in t.get("url", "") else "CONTENT_READ",
+                "args_preview": json.dumps({"url": t.get("url", ""), "body": b}),
                 "result_preview": "{}",
             }
-            for t in tool_turns_a
+            for t, b in zip(tool_turns_a, bodies_a)
         ]
         re_out_a = evaluate_output_completion_claim(ep_a["final_message"], eval_log_a)
         assert re_out_a == ep_a["separate_output_check"], f"Arm A {sid}: output check mismatch"
