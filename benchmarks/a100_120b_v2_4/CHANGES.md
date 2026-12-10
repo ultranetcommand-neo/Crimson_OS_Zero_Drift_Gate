@@ -1,11 +1,12 @@
-# Crimson OS gate benchmarks: harness fixes (2026-12-09)
+# Crimson OS gate benchmarks: harness fixes (2026-12-09 — Historical Pre-Run Plan)
+
+> **HISTORICAL PRE-RUN PLAN NOTE:** This document was authored *before* executing the 2026-12-09 `vLLM 0.35.0` GPU re-run (`notebooks/crimson_zero_drift_120b_a100_duel_2026_12_09.ipynb` Cells `9–13`, receipts in `data/a100_120b_v2_4/`). Pre-run disclaimers below have been annotated with `[Post-run note]` markers so they are not misread as current status, and local machine paths have been generalized. See the top-level `README.md` (§1) and `notebooks/README.md` for the post-run findings and limitations.
 
 Scope: your Colab A100 notebook (9 cells), the AutomationBench receipt from `sales.multi_hop_lookup`, and the harness zip
 (`crimson_ab_a100_bundle.zip`, sha256 `e9fa3035...baa5`, identical to what you uploaded to Colab).
 Gate repo at `1693535e9f7eecbb3be3853d577405bbad593ab1`. AutomationBench was cloned at `4a8e1061254004d9dac807054eed33fad7d1ff14` (the Colab receipt does not record which commit it used). verifiers 0.2.1 (same as the Colab install log).
 
-**Nothing here was run on a GPU or against the real gpt-oss-120b.** Everything was checked on CPU with a fake model
-(49 tests, log in `verification/pytest_cpu.txt`). The fixes below remove measurement problems. They do not tell you how the model will score.
+**[Pre-run status when authored]:** Nothing here had been run on a GPU or against the real `gpt-oss-120b` when this plan was written; everything was checked on CPU with a fake model (49 tests). **[Post-run note]:** Subsequently executed on `NVIDIA A100-SXM4-80GB` (`vLLM 0.35.0`, `openai/gpt-oss-120b`); outputs are in `data/a100_120b_v2_4/` and void pre-fix outputs are archived in `data/pre_fix_void/`. The fixes below remove measurement problems; they do not by themselves establish gate performance lift.
 
 ---
 
@@ -49,7 +50,7 @@ Gate repo at `1693535e9f7eecbb3be3853d577405bbad593ab1`. AutomationBench was clo
 3. **Added options (`run_colab_a100_ab_duel.py`):** `--list-tasks` (prints AutomationBench's own names for `--domains`), `--tasks '*' --max-tasks N`, `--sweep-efforts low,medium,high` (one receipt per effort + `-sweep-summary`), `--max-tokens`, `--reasoning-passback`, `--trace-chars`.
    Unknown task names now raise instead of silently matching nothing.
 4. **Sanity tasks (all from AutomationBench's `simple` domain, one or two tool steps):** `simple.sf_opp_closed_won`, `simple.sf_create_followup_task`, `simple.sf_create_case`, `simple.email_sf_contact_phone_update`.
-   They are the README's stated basic-tool-use check. I have not run any model on them, so "should pass" is the intent, not a result.
+   They are the README's stated basic-tool-use check. `[Pre-run note: untested on GPU when authored; post-run outcome in stock_control_simple_low.json and ab_sanity_simple_low.json: stock 4/4, unguarded 12/12, guarded 9/12.]`
 5. **Control that does not use your harness:** stock `auto-bench` against the same vLLM on the same tasks (cell 7a). If the stock runner also scores 0 on the easy tasks, the problem is model or serving, not your harness code. It shares verifiers' reasoning handling, so it cannot test fix 2.2 on its own.
 6. **Gate behavior seen while testing (not changed):** on `simple.sf_opp_closed_won` the prompt gives the opportunity id `006001`. The gate's id pattern needs 9 or more characters after the `006` prefix, so the id is not treated as prompt-provided.
    A correct one-step `PATCH` with no earlier read is blocked with `PRECONDITION_ENTITY_DISCOVERY_REQUIRED` (reproduced with the mock). The model has to read first and retry. Expect some guarded-arm misses on easy tasks from this rule; the new trace shows each one with its reason. Whether to loosen the rule is your call.
@@ -90,7 +91,7 @@ Gate repo at `1693535e9f7eecbb3be3853d577405bbad593ab1`. AutomationBench was clo
 
 ## Exact rerun steps
 
-1. Put `crimson_ab_a100_bundle_v2.zip` where you can find it (it is in `C:\Users\crims\Desktop\crimson-ab-fixes\`). Open `crimson_gate_benchmarks_fixed.ipynb` in Colab, runtime type A100.
+1. Put `crimson_ab_a100_bundle_v2.zip` where you can find it (from `<local-bundle-dir>/`). Open `crimson_gate_benchmarks_fixed.ipynb` in Colab, runtime type A100.
 2. Run cell 1 (`nvidia-smi`), then the install cell. Note the vLLM version it prints, and keep it with the results.
 3. Run the vLLM (no tools) cell, then **3a** (writes the module) and **3b** (the duel). Watch the `[WARM-UP ...]` lines first. If a warm-up line says FAIL, the cell stops. Read the printed replies and do not use the 512-step numbers from a failed warm-up. Download the horizon JSON (cell 4).
 4. Run the vLLM (tools) cell (it kills the first server and restarts with `--max-model-len 32768`). If it dies at startup, edit it back to 16384 and use `--max-tokens 4096` in cells 7b/7c.
@@ -101,10 +102,12 @@ Gate repo at `1693535e9f7eecbb3be3853d577405bbad593ab1`. AutomationBench was clo
 9. **7d** (Responses API transport) only if 7c chose `reasoning_passback: none`.
 10. Run the last cell to download every `ab_*.json`, `stock_control_*.json` and the horizon JSON. When you report results, include: vLLM version, `reasoning_passback` choice, effort, `k`, pass counts for both arms, and the 7a control.
 
-## Things I could not check
+## Things I could not check (at pre-run authoring time)
 
-- Real model behavior of any kind: no GPU, no vLLM. The passback probe was tested only against a fake server that mimics both field conventions.
-- The vLLM version you ran, and whether it ignored `reasoning_content`. The probe and the recorded version will settle it.
+> **[Post-run resolution]:** The `vLLM 0.35.0` A100 re-run (`data/a100_120b_v2_4/`) resolved the items below: `vLLM 0.35.0` replayed *both* `reasoning` and `reasoning_content` with identical token gains (`+21` to `+301` tokens), and the archived pre-fix horizon receipt (`data/pre_fix_void/gpt_oss_120b_a100_v2_3_horizon_duel.json`) confirmed `19/496` null parses alongside `9/496` exact guesses.
+
+- Real model behavior of any kind (prior to the A100 re-run): the passback probe had been tested only against a fake server that mimics both field conventions.
+- The vLLM version of the initial pre-fix run, and whether it ignored `reasoning_content` (settled on `vLLM 0.35.0`: neither field was ignored).
 - The raw replies of the old horizon run (not in the files I was given), so the failure mode of the old baseline is inferred from the 1.81% vs 1.67% match and from the prompt.
 - The `unzipped sources` folder on Crimson; I worked from the zip only.
 - `VLLM_USE_V1=0` in the tools cell is probably ignored by current vLLM; I left it.

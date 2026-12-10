@@ -2,7 +2,7 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Unified Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.4 Zero-Mutation Cold-Pull).
+Unified Crimson OS 4-Gate Pre-Release Interlock (`release_gate.py` — v2.4.1 Zero-Mutation Cold-Pull).
 
 Identical across BOTH `Crimson_OS_Zero_Drift_Gate` (GitHub) and `crimson-os-zero-drift-l2-gate`
 (Hugging Face):
@@ -143,7 +143,9 @@ def run_gate_1_pytest(root: Path) -> Dict[str, Any]:
     algebraic_audit = run_d4_audit()
     binary_lut_audit = run_lut_audit()
     summary_line = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "passed"
-    print(f"      PASS ({elapsed_ms:.0f} ms) — {summary_line}; 75,936 B & 1,920 B LUTs + d_H<=4 bounds verified.")
+    print(
+        f"      PASS ({elapsed_ms:.0f} ms) — {summary_line} (gated tests/ suite; bare-clone repo pytest = 73, +20 AB tests require verifiers)."
+    )
     return {
         "status": "PASS",
         "elapsed_ms": round(elapsed_ms, 1),
@@ -295,7 +297,7 @@ def build_gate_4_receipt(
 
     receipt = {
         "preflight_timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "release_version": "2.4.0",
+        "release_version": "2.4.1",
         "overall_interlock_verdict": "GO_FOR_RELEASE",
         "post_gate_sha256_files_reverified": reverified_count,
         "gate_1_symbolic_and_fuzz": g1,
@@ -317,7 +319,7 @@ def build_gate_4_receipt(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Unified Crimson OS v2.4 4-Gate Pre-Release Interlock.")
+    parser = argparse.ArgumentParser(description="Run Unified Crimson OS v2.4.1 4-Gate Pre-Release Interlock.")
     parser.add_argument(
         "--refresh-hashes",
         action="store_true",

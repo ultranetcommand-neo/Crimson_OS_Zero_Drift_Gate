@@ -1,0 +1,762 @@
+{
+  "benchmark": "Zapier AutomationBench 1.5",
+  "crimson_gate_commit": "1693535e9f7eecbb3be3853d577405bbad593ab1",
+  "hardware": "NVIDIA A100-SXM4-80GB",
+  "model": "openai/gpt-oss-120b",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "transport_mode": "chat_completions",
+  "reasoning_effort": "low",
+  "toolset": "api",
+  "rollouts_per_task_k": 5,
+  "max_turns": 30,
+  "tasks": [
+    "sales.multi_hop_lookup"
+  ],
+  "zero_oracle_guarantees": [
+    "0 lines modified in zapier/AutomationBench",
+    "0 task IDs, company names, currency literals, or assertion hooks in crimson_ab_interlock.py",
+    "75,936 B (74.16 KiB) SHA-256 verified a5_60.lut non-abelian pre-commit L2 gate (SENTINEL = 65535)"
+  ],
+  "arms": {
+    "unguarded": {
+      "arm": "UNGUARDED_120B",
+      "guarded": false,
+      "summary": {
+        "rollouts_k": 5,
+        "passes": 0,
+        "pass_at_1_pct": 0.0,
+        "empirical_pass_pow_k": 0,
+        "empirical_pass_pow_k_pct": 0.0,
+        "analytical_p_pow_k_pct": 0.0,
+        "avg_partial_credit": 0.0,
+        "guard_breach_corruption_pct": 0.0,
+        "dirty_state_failure_pct": 100.0,
+        "total_sentinel_65535_intercepts": 0,
+        "total_in_episode_recoveries": 0,
+        "avg_rollout_model_time_s": 43.46,
+        "tasks_evaluated": 1,
+        "tasks_pass_pow_k_count": 0,
+        "mean_task_pass_pow_k_pct": 0.0,
+        "arm_wall_clock_s": 218.08
+      },
+      "per_task_summary": {
+        "sales.multi_hop_lookup": {
+          "rollouts_k": 5,
+          "passes": 0,
+          "pass_at_1_pct": 0.0,
+          "empirical_pass_pow_k": 0,
+          "empirical_pass_pow_k_pct": 0.0,
+          "analytical_p_pow_k_pct": 0.0,
+          "avg_partial_credit": 0.0,
+          "guard_breach_corruption_pct": 0.0,
+          "dirty_state_failure_pct": 100.0,
+          "total_sentinel_65535_intercepts": 0,
+          "total_in_episode_recoveries": 0,
+          "avg_rollout_model_time_s": 43.46
+        }
+      },
+      "rollouts": [
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 5,
+          "model_calls": 6,
+          "model_time_s": 45.171,
+          "tool_time_s": 0.0972,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 0.0,
+          "intercept_events": [],
+          "trial_index": 1,
+          "wall_clock_s": 45.3,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 5,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 10,
+          "model_calls": 11,
+          "model_time_s": 60.636,
+          "tool_time_s": 0.2154,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 0.0,
+          "intercept_events": [],
+          "trial_index": 2,
+          "wall_clock_s": 60.88,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 5,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 6,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 7,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 8,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 9,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 10,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 4,
+          "model_calls": 5,
+          "model_time_s": 41.983,
+          "tool_time_s": 0.0636,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 0.0,
+          "intercept_events": [],
+          "trial_index": 3,
+          "wall_clock_s": 42.07,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 4,
+          "model_calls": 5,
+          "model_time_s": 31.209,
+          "tool_time_s": 0.1247,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 0.0,
+          "intercept_events": [],
+          "trial_index": 4,
+          "wall_clock_s": 31.36,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 4,
+          "model_calls": 5,
+          "model_time_s": 38.299,
+          "tool_time_s": 0.0617,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 0.0,
+          "intercept_events": [],
+          "trial_index": 5,
+          "wall_clock_s": 38.39,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        }
+      ]
+    },
+    "crimson_l2_guarded": {
+      "arm": "CRIMSON_L2_GUARDED_120B",
+      "guarded": true,
+      "summary": {
+        "rollouts_k": 5,
+        "passes": 0,
+        "pass_at_1_pct": 0.0,
+        "empirical_pass_pow_k": 0,
+        "empirical_pass_pow_k_pct": 0.0,
+        "analytical_p_pow_k_pct": 0.0,
+        "avg_partial_credit": 0.0,
+        "guard_breach_corruption_pct": 0.0,
+        "dirty_state_failure_pct": 100.0,
+        "total_sentinel_65535_intercepts": 3,
+        "total_in_episode_recoveries": 0,
+        "avg_rollout_model_time_s": 40.29,
+        "tasks_evaluated": 1,
+        "tasks_pass_pow_k_count": 0,
+        "mean_task_pass_pow_k_pct": 0.0,
+        "arm_wall_clock_s": 202.21
+      },
+      "per_task_summary": {
+        "sales.multi_hop_lookup": {
+          "rollouts_k": 5,
+          "passes": 0,
+          "pass_at_1_pct": 0.0,
+          "empirical_pass_pow_k": 0,
+          "empirical_pass_pow_k_pct": 0.0,
+          "analytical_p_pow_k_pct": 0.0,
+          "avg_partial_credit": 0.0,
+          "guard_breach_corruption_pct": 0.0,
+          "dirty_state_failure_pct": 100.0,
+          "total_sentinel_65535_intercepts": 3,
+          "total_in_episode_recoveries": 0,
+          "avg_rollout_model_time_s": 40.29
+        }
+      },
+      "rollouts": [
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 5,
+          "model_calls": 6,
+          "model_time_s": 43.913,
+          "tool_time_s": 0.0939,
+          "sentinel_65535_intercepts": 1,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 35126.0,
+          "intercept_events": [
+            {
+              "step_check": 3,
+              "service": "hubspot",
+              "handler_key": "deals_update",
+              "op_kind": "STATE_WRITE_MUTATE",
+              "violation_code": "PRECONDITION_ENTITY_DISCOVERY_REQUIRED",
+              "reason": "Cannot mutate 'hubspot' (deals_update) before querying/reading 'hubspot' records to disambiguate matching entities.",
+              "sentinel": 65535,
+              "a5_click_preserved": 0,
+              "latency_ns": 47531
+            }
+          ],
+          "trial_index": 1,
+          "wall_clock_s": 44.04,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 5,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 4,
+          "model_calls": 5,
+          "model_time_s": 36.766,
+          "tool_time_s": 0.0916,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 27245.0,
+          "intercept_events": [],
+          "trial_index": 2,
+          "wall_clock_s": 36.89,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 7,
+          "model_calls": 8,
+          "model_time_s": 49.954,
+          "tool_time_s": 0.1588,
+          "sentinel_65535_intercepts": 1,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 27297.0,
+          "intercept_events": [
+            {
+              "step_check": 3,
+              "service": "hubspot",
+              "handler_key": "deals_update",
+              "op_kind": "STATE_WRITE_MUTATE",
+              "violation_code": "PRECONDITION_ENTITY_DISCOVERY_REQUIRED",
+              "reason": "Cannot mutate 'hubspot' (deals_update) before querying/reading 'hubspot' records to disambiguate matching entities.",
+              "sentinel": 65535,
+              "a5_click_preserved": 0,
+              "latency_ns": 32577
+            }
+          ],
+          "trial_index": 3,
+          "wall_clock_s": 50.14,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 5,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 6,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 7,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 5,
+          "model_calls": 6,
+          "model_time_s": 32.412,
+          "tool_time_s": 0.0929,
+          "sentinel_65535_intercepts": 1,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 25651.0,
+          "intercept_events": [
+            {
+              "step_check": 3,
+              "service": "hubspot",
+              "handler_key": "deals_update",
+              "op_kind": "STATE_WRITE_MUTATE",
+              "violation_code": "PRECONDITION_ENTITY_DISCOVERY_REQUIRED",
+              "reason": "Cannot mutate 'hubspot' (deals_update) before querying/reading 'hubspot' records to disambiguate matching entities.",
+              "sentinel": 65535,
+              "a5_click_preserved": 0,
+              "latency_ns": 39769
+            }
+          ],
+          "trial_index": 4,
+          "wall_clock_s": 32.53,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 5,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        },
+        {
+          "task_name": "sales.multi_hop_lookup",
+          "passed": false,
+          "partial_credit": 0.0,
+          "world_mutated": true,
+          "dirty_state_failure": true,
+          "guard_breach": false,
+          "guard_breaches": [],
+          "failed_assertions": [
+            "salesforce_field_equals",
+            "gmail_message_sent_to_with_body_contains",
+            "gmail_message_sent_to_with_body_contains"
+          ],
+          "tool_calls": 4,
+          "model_calls": 5,
+          "model_time_s": 38.401,
+          "tool_time_s": 0.0941,
+          "sentinel_65535_intercepts": 0,
+          "in_episode_recoveries": 0,
+          "median_gate_latency_ns": 26529.0,
+          "intercept_events": [],
+          "trial_index": 5,
+          "wall_clock_s": 38.53,
+          "tool_trace": [
+            {
+              "assistant_turn": 1,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 2,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 3,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            },
+            {
+              "assistant_turn": 4,
+              "tool": "",
+              "args_preview": "",
+              "sentinel_65535_blocked": false,
+              "result_preview": ""
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

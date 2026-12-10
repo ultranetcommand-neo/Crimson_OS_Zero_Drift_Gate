@@ -2,7 +2,7 @@
 # Copyright 2026 Matthew Scott Gibson (Crimson OS)
 # Licensed under the Apache License, Version 2.0
 """
-Cryptographically verified pure-Git publisher for the unified Crimson OS Zero-Drift Gate v2.4
+Cryptographically verified pure-Git publisher for the unified Crimson OS Zero-Drift Gate v2.4.1
 repository to Hugging Face Datasets.
 
 Pushes the exact Git commit directly over HTTPS (without `HfApi.upload_folder` mutating
@@ -55,7 +55,7 @@ def verify_bundle_and_locked_v1(root: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Publish unified Crimson OS Zero-Drift Gate v2.4 to Hugging Face.")
+    parser = argparse.ArgumentParser(description="Publish unified Crimson OS Zero-Drift Gate v2.4.1 to Hugging Face.")
     parser.add_argument(
         "--repo-name",
         default="crimson-os-zero-drift-l2-gate",
